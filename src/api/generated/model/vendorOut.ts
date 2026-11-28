@@ -13,4 +13,6 @@ export interface VendorOut {
   opening_balance: string;
   paid: string;
   total_paid: string;
+  used: string;
+  balance: string;
 }

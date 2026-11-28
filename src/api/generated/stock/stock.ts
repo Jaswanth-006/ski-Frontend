@@ -173,7 +173,8 @@ export function useStockOverviewV1StockOverviewGet<TData = Awaited<ReturnType<ty
 
 
 /**
- * ac4 — stock received from the plant (full cylinders + accessories).
+ * ac4 — stock received from the plant (full cylinders + accessories); its cost, if
+given, is taken from the vendor's balance.
  * @summary Stock Ac4
  */
 export type stockAc4V1StockAc4PostResponse201 = {

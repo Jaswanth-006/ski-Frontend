@@ -7,6 +7,8 @@
  */
 import type { StockEntryEditInvoiceNo } from './stockEntryEditInvoiceNo';
 import type { StockEntryLine } from './stockEntryLine';
+import type { StockEntryEditPurchaseAmount } from './stockEntryEditPurchaseAmount';
+import type { StockEntryEditPurchaseVendorId } from './stockEntryEditPurchaseVendorId';
 
 export interface StockEntryEdit {
   /**
@@ -18,4 +20,6 @@ export interface StockEntryEdit {
   invoice_no?: StockEntryEditInvoiceNo;
   /** @minItems 1 */
   lines: StockEntryLine[];
+  purchase_amount?: StockEntryEditPurchaseAmount;
+  purchase_vendor_id?: StockEntryEditPurchaseVendorId;
 }

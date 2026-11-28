@@ -15,4 +15,5 @@ export const TransferOutDestKind = {
   person: 'person',
   bank_account: 'bank_account',
   cashier_box: 'cashier_box',
+  purchase: 'purchase',
 } as const;

@@ -5,6 +5,5 @@
  * System of record for an LPG distributorship. See 01-BACKEND-PRD.
  * OpenAPI spec version: 0.1.0
  */
-import type { Ac4Payment } from './ac4Payment';
 
-export type Ac4RequestPayment = Ac4Payment | null;
+export type StockEntryEditPurchaseVendorId = string | null;
