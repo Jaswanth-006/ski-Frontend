@@ -12,6 +12,7 @@ import type { TransferOutDestPersonId } from './transferOutDestPersonId';
 import type { TransferOutNote } from './transferOutNote';
 import type { TransferOutSaleId } from './transferOutSaleId';
 import type { TransferOutBalanceEntryId } from './transferOutBalanceEntryId';
+import type { TransferOutStockEntryId } from './transferOutStockEntryId';
 
 export interface TransferOut {
   id: string;
@@ -27,5 +28,6 @@ export interface TransferOut {
   note: TransferOutNote;
   sale_id?: TransferOutSaleId;
   balance_entry_id?: TransferOutBalanceEntryId;
+  stock_entry_id?: TransferOutStockEntryId;
   created_at: string;
 }

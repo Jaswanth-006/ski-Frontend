@@ -291,7 +291,14 @@ function VendorsSection() {
     { key: 'name', header: 'Vendor', render: (v) => v.name },
     { key: 'opening', header: 'Paid before ₹', numeric: true, render: (v) => <Money value={Number(v.opening_balance)} bare /> },
     { key: 'paid', header: 'Paid here ₹', numeric: true, render: (v) => <Money value={Number(v.paid)} bare /> },
-    { key: 'total', header: 'Total paid ₹', numeric: true, render: (v) => <Money value={Number(v.total_paid)} bare className="font-display font-bold text-ink" /> },
+    { key: 'total', header: 'Total paid ₹', numeric: true, render: (v) => <Money value={Number(v.total_paid)} bare /> },
+    { key: 'used', header: 'Purchases ₹', numeric: true, render: (v) => <Money value={Number(v.used)} bare /> },
+    {
+      key: 'balance',
+      header: 'Balance ₹',
+      numeric: true,
+      render: (v) => <Money value={Number(v.balance)} bare className={Number(v.balance) < 0 ? 'font-display font-bold text-bad' : 'font-display font-bold text-ink'} />,
+    },
     { key: 'status', header: 'Status', render: (v) => <ActivePill active={v.is_active} /> },
     {
       key: 'actions',

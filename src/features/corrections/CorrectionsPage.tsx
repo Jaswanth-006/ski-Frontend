@@ -16,6 +16,7 @@ import {
   useListBalanceEntriesV1BalanceEntriesGet,
   useListStockEntriesV1StockEntriesGet,
 } from '@/api/generated/corrections/corrections'
+import { useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
 import { useListExpenseItemsV1ExpenseItemsGet } from '@/api/generated/catalog/catalog'
 import { useListExpensesV1ExpensesGet } from '@/api/generated/expenses/expenses'
 import type {
@@ -23,6 +24,7 @@ import type {
   ExpenseOut,
   StockEntryOut,
   TransferOut,
+  VendorOut,
 } from '@/api/generated/model'
 import { useListTransfersV1TransfersGet } from '@/api/generated/transfers/transfers'
 import { useListUsersV1UsersGet } from '@/api/generated/users/users'
@@ -190,6 +192,19 @@ function PurchaseTab({ date }: { date: string }) {
       ),
     },
     {
+      key: 'cost',
+      header: 'Amount ₹',
+      numeric: true,
+      render: (e) =>
+        e.payment_amount != null ? (
+          <span title={e.payment_label ?? undefined}>
+            <Money value={n(e.payment_amount)} bare />
+          </span>
+        ) : (
+          <span className="text-muted">{e.kind === 'ac4' ? '—' : ''}</span>
+        ),
+    },
+    {
       key: 'by',
       header: 'Recorded',
       render: (e) => (
@@ -251,6 +266,17 @@ function PurchaseEdit({
 }) {
   const [date, setDate] = useState(entry.business_date)
   const [invoice, setInvoice] = useState(entry.invoice_no ?? '')
+  // The purchase amount (taken from a vendor's balance); older entries had a payment instead.
+  const initialCost = entry.purchase_vendor_id ? String(Number(entry.payment_amount ?? 0)) : ''
+  const [cost, setCost] = useState(initialCost)
+  const vendorsQuery = useListVendorsV1VendorsGet({ active: 'true' }, { query: { enabled: entry.kind === 'ac4' } })
+  const vendors: VendorOut[] = vendorsQuery.data?.status === 200 ? vendorsQuery.data.data : []
+  const [vendorPick, setVendorPick] = useState('')
+  const vendorId =
+    vendorPick ||
+    entry.purchase_vendor_id ||
+    (vendors.find((v) => /\bioc\b|indian oil/i.test(v.name)) ?? vendors[0])?.id ||
+    ''
   const [qty, setQty] = useState(entry.lines.map((l) => String(l.qty)))
   const [notes, setNotes] = useState(entry.lines.map((l) => l.note ?? ''))
 
@@ -271,12 +297,16 @@ function PurchaseEdit({
           .filter((l) => l.qty > 0)
         if (lines.length === 0)
           return { status: 400, data: { detail: 'Every line is 0 — use Delete instead.' } }
+        const costChanged = entry.kind === 'ac4' && cost.trim() !== initialCost
         const res = await asResult(
           editStockEntryV1StockEntriesEntryIdPut(entry.entry_id, {
             reason,
             business_date: date,
             invoice_no: entry.kind === 'ac4' ? invoice.trim() || null : null,
             lines,
+            ...(costChanged
+              ? { purchase_amount: Number(cost) || 0, purchase_vendor_id: vendorId || null }
+              : {}),
           } as never),
         )
         if (res.status === 200) await onDone()
@@ -293,6 +323,29 @@ function PurchaseEdit({
           </Field>
         ) : null}
       </div>
+      {entry.kind === 'ac4' ? (
+        <div className="grid grid-cols-[140px_1fr] gap-3">
+          <Field label="Purchase amount ₹">
+            <Input
+              type="number"
+              min={0}
+              className="num text-right"
+              placeholder="0"
+              value={cost}
+              onChange={(e) => setCost(e.target.value)}
+            />
+          </Field>
+          <Field label="Taken from the money with">
+            <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
+              {vendors.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+      ) : null}
       {entry.lines.map((l, i) => (
         <div key={i} className="grid grid-cols-[1fr_90px] gap-2 items-end">
           <Field label={`${l.label}${l.condition ? ` (${l.condition})` : ''}`}>
@@ -489,6 +542,14 @@ function DepositsTab({ date }: { date: string }) {
             title="Made by a sale — edit that invoice"
           >
             From {t.note?.match(/invoice (.+)$/)?.[1] ? `invoice ${t.note.match(/invoice (.+)$/)![1]}` : 'a sale'}
+          </Link>
+        ) : t.dest_kind === 'purchase' ? (
+          <Link
+            to={`/corrections?tab=purchase&date=${t.business_date}`}
+            className="text-[12px] font-medium text-navy hover:text-orange whitespace-nowrap"
+            title="The amount of an ac4 purchase — edit the purchase"
+          >
+            From a purchase
           </Link>
         ) : t.balance_entry_id ? (
           <Link

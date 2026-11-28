@@ -6,4 +6,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type Ac4PaymentAmount = number | string;
+export type TransferOutStockEntryId = string | null;

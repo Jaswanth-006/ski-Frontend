@@ -9,13 +9,9 @@ import {
   useStockReturnV1StockReturnPost,
 } from '@/api/generated/stock/stock'
 import { useListAccessoriesV1AccessoriesGet } from '@/api/generated/accessories/accessories'
-import {
-  useListBankAccountsV1BankAccountsGet,
-  useListVendorsV1VendorsGet,
-} from '@/api/generated/banking/banking'
+import { useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
 import type {
   AccessoryOut,
-  BankAccountOut,
   CylinderStockRow,
   StockEntryOut,
   VendorOut,
@@ -56,23 +52,21 @@ export function PurchasePage() {
   const [date, setDate] = useState(today())
   // The IOC invoice the next ac4 entry belongs to.
   const [invoice, setInvoice] = useState('')
-  // Paid to the vendor with this purchase (blank amount = nothing paid now).
+  // What the purchase cost, taken from the vendor's balance (blank = not known yet).
   const [payAmount, setPayAmount] = useState('')
   const [payVendor, setPayVendor] = useState('')
-  const [paySource, setPaySource] = useState('box') // 'box' | bank account id
-  const [payMethod, setPayMethod] = useState('cash')
+  // After a save: how much was taken and what is left.
+  const [notice, setNotice] = useState<string | null>(null)
   const vendorsQuery = useListVendorsV1VendorsGet({ active: 'true' })
-  const accountsQuery = useListBankAccountsV1BankAccountsGet({ active: 'true' })
   const vendors: VendorOut[] = vendorsQuery.data?.status === 200 ? vendorsQuery.data.data : []
-  const accounts: BankAccountOut[] =
-    accountsQuery.data?.status === 200 ? accountsQuery.data.data : []
   // Default to the IOC vendor when there is one.
   const vendorId =
     payVendor || (vendors.find((v) => /\bioc\b|indian oil/i.test(v.name)) ?? vendors[0])?.id || ''
 
   const overviewQuery = useStockOverviewV1StockOverviewGet({ date })
   const accessoriesQuery = useListAccessoriesV1AccessoriesGet()
-  const ac4Mutation = useStockAc4V1StockAc4Post()
+  const ac4Key = useSaveKey()
+  const ac4Mutation = useStockAc4V1StockAc4Post({ request: ac4Key.request })
   const ervKey = useSaveKey()
   const returnKey = useSaveKey()
   const ervMutation = useStockErvV1StockErvPost({ request: ervKey.request })
@@ -150,22 +144,14 @@ export function PurchasePage() {
   }
 
   const paying = num(payAmount) > 0
-  const payBlocked = paying && !vendorId ? 'Pick the vendor you paid' : null
+  const payBlocked = paying && !vendorId ? 'Pick the vendor whose balance pays for it' : null
 
   const recordAc4 = async (lines: Line[]) => {
     const res = await ac4Mutation.mutateAsync({
       data: {
         invoice_no: invoice.trim(),
         business_date: date,
-        payment: paying
-          ? {
-              amount: num(payAmount),
-              vendor_id: vendorId,
-              source_kind: paySource === 'box' ? 'cashier_box' : 'bank_account',
-              source_bank_account_id: paySource === 'box' ? undefined : paySource,
-              method: payMethod,
-            }
-          : undefined,
+        purchase: paying ? { amount: num(payAmount), vendor_id: vendorId } : undefined,
         cylinders: lines
           .filter((l) => l.product.cylinderTypeId)
           .map((l) => ({ cylinder_type_id: l.product.cylinderTypeId!, qty: l.qty })),
@@ -175,6 +161,13 @@ export function PurchasePage() {
       },
     })
     if (res.status !== 201) return errorOf(res.data)
+    ac4Key.renew()
+    const vendor = vendors.find((v) => v.id === vendorId)
+    setNotice(
+      paying && vendor
+        ? `Recorded. ${rupees(num(payAmount))} taken from ${vendor.name} — ${rupees(num(vendor.balance) - num(payAmount))} left.`
+        : 'Recorded — no amount entered yet.',
+    )
     setInvoice('')
     setPayAmount('')
     await invalidate()
@@ -250,20 +243,16 @@ export function PurchasePage() {
           </div>
         }
         beforeRecord={
-          <PaymentBox
+          <PurchaseCostBox
             amount={payAmount}
-            onAmount={setPayAmount}
+            onAmount={(v) => {
+              setPayAmount(v)
+              setNotice(null)
+            }}
             vendorId={vendorId}
             onVendor={setPayVendor}
-            source={paySource}
-            onSource={(v) => {
-              setPaySource(v)
-              setPayMethod(v === 'box' ? 'cash' : 'transfer')
-            }}
-            method={payMethod}
-            onMethod={setPayMethod}
             vendors={vendors}
-            accounts={accounts}
+            notice={notice}
           />
         }
         after={<PurchasesOnDate date={date} />}
@@ -507,10 +496,13 @@ function PurchasesOnDate({ date }: { date: string }) {
           </span>
           {e.payment_amount != null ? (
             <span className="inline-flex items-center gap-1 text-[12.5px] text-ok font-medium num">
-              <Wallet size={13} /> Paid {rupees(e.payment_amount)} · {e.payment_label}
+              <Wallet size={13} /> {rupees(e.payment_amount)} ·{' '}
+              {e.purchase_vendor_id
+                ? `from ${e.payment_label?.split(' → ')[0] ?? 'vendor'} balance`
+                : e.payment_label}
             </span>
           ) : (
-            <span className="text-[12.5px] text-muted">Not paid</span>
+            <span className="text-[12.5px] text-muted">No amount entered</span>
           )}
           <span className="text-[11.5px] text-muted ml-auto">
             {e.created_by_name ?? ''} ·{' '}
@@ -522,88 +514,78 @@ function PurchasesOnDate({ date }: { date: string }) {
   )
 }
 
-/** ac4: what was paid to the vendor for this purchase — saved as a deposit with it. */
-function PaymentBox({
+/**
+ * ac4: what this purchase cost. It is taken from the money already deposited with the vendor
+ * (IOC), so nothing leaves the cashier box or a bank here. Shows the balance before and after.
+ */
+function PurchaseCostBox({
   amount,
   onAmount,
   vendorId,
   onVendor,
-  source,
-  onSource,
-  method,
-  onMethod,
   vendors,
-  accounts,
+  notice,
 }: {
   amount: string
   onAmount: (v: string) => void
   vendorId: string
   onVendor: (v: string) => void
-  source: string
-  onSource: (v: string) => void
-  method: string
-  onMethod: (v: string) => void
   vendors: VendorOut[]
-  accounts: BankAccountOut[]
+  notice: string | null
 }) {
-  const paying = num(amount) > 0
-  const from = source === 'box' ? 'Cashier box' : accounts.find((a) => a.id === source)
-  const fromLabel =
-    typeof from === 'string' ? from : from ? `${from.bank_name} · ${from.account_type}` : '—'
-  const to = vendors.find((v) => v.id === vendorId)?.name ?? '—'
+  const cost = num(amount)
+  const vendor = vendors.find((v) => v.id === vendorId)
+  const balance = num(vendor?.balance)
+  const after = balance - cost
   const label = 'block text-[12px] font-medium text-muted mb-1'
   return (
     <div className="rounded-xl border border-line bg-surface/60 p-3">
       <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink mb-2">
-        <Wallet size={14} className="text-orange" /> Payment to vendor
+        <Wallet size={14} className="text-orange" /> Purchase amount
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div>
-          <label className={label}>Amount paid ₹</label>
+          <label className={label}>Amount ₹</label>
           <Input
             type="number"
             min={0}
             className="h-9 w-[140px] num text-right"
             placeholder="0"
-            aria-label="Amount paid"
+            aria-label="Purchase amount"
             value={amount}
             onChange={(e) => onAmount(e.target.value)}
           />
         </div>
-        <div className="flex-1 min-w-[160px]">
-          <label className={label}>Paid to</label>
-          <Select value={vendorId} onChange={(e) => onVendor(e.target.value)} className="h-9" aria-label="Paid to">
+        <div className="flex-1 min-w-[220px]">
+          <label className={label}>Taken from the money with</label>
+          <Select value={vendorId} onChange={(e) => onVendor(e.target.value)} className="h-9" aria-label="Vendor">
             {vendors.length === 0 ? <option value="">No vendors — add one in Banking</option> : null}
             {vendors.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex-1 min-w-[200px]">
-          <label className={label}>Paid from</label>
-          <Select value={source} onChange={(e) => onSource(e.target.value)} className="h-9" aria-label="Paid from">
-            <option value="box">Cashier box</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.bank_name} · {a.account_type}{a.label ? ` (${a.label})` : ''} — {rupees(a.balance)}
+              <option key={v.id} value={v.id}>
+                {v.name} — balance {rupees(v.balance)}
               </option>
             ))}
           </Select>
         </div>
-        <div>
-          <label className={label}>Method</label>
-          <Select value={method} onChange={(e) => onMethod(e.target.value)} className="h-9 w-[120px]" aria-label="Method">
-            <option value="cash">Cash</option>
-            <option value="upi">UPI</option>
-            <option value="transfer">Transfer</option>
-          </Select>
-        </div>
       </div>
-      <p className={cn('text-[11.5px] mt-2', paying ? 'text-ink' : 'text-muted')}>
-        {paying
-          ? `Record ac4 will also record ${rupees(num(amount))} from ${fromLabel} to ${to}.`
-          : 'Leave blank if nothing is paid now — only the stock is recorded.'}
-      </p>
+      {cost > 0 && vendor ? (
+        <p className={cn('text-[12px] mt-2 num', after < 0 ? 'text-bad font-medium' : 'text-ink')}>
+          {vendor.name} balance {rupees(balance)} − {rupees(cost)} = {rupees(after)} left after this purchase.
+          {after < 0
+            ? ` Not enough with ${vendor.name}: short by ${rupees(-after)} — deposit more on the Deposits page.`
+            : ''}
+        </p>
+      ) : (
+        <p className="text-[11.5px] mt-2 text-muted">
+          Leave blank if you don't have the amount yet — only the stock is recorded; add it later in
+          Corrections.
+        </p>
+      )}
+      {notice ? (
+        <p role="status" className="text-[12px] mt-1.5 text-ok font-medium num inline-flex items-center gap-1">
+          <Check size={13} /> {notice}
+        </p>
+      ) : null}
     </div>
   )
 }

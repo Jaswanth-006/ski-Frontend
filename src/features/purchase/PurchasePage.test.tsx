@@ -42,12 +42,13 @@ const ac4Entry = {
   created_at: '2026-11-26T04:00:00Z',
   created_by_name: 'Office',
   payment_amount: '8500',
-  payment_label: 'Cashier box → IOC',
+  payment_label: 'IOC → Purchase',
+  purchase_vendor_id: 'v1',
 }
 
 const vendors = [
-  { id: 'v0', name: 'Pipe supplier', is_active: true, opening_balance: '0', paid: '0', total_paid: '0' },
-  { id: 'v1', name: 'IOC', is_active: true, opening_balance: '0', paid: '0', total_paid: '0' },
+  { id: 'v0', name: 'Pipe supplier', is_active: true, opening_balance: '0', paid: '0', total_paid: '0', used: '0', balance: '0' },
+  { id: 'v1', name: 'IOC', is_active: true, opening_balance: '0', paid: '28500', total_paid: '28500', used: '8500', balance: '20000' },
 ]
 
 describe('PurchasePage', () => {
@@ -71,7 +72,7 @@ describe('PurchasePage', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows opening stock in the dropdown, needs the invoice, and records the payment', async () => {
+  it('shows opening stock in the dropdown, needs the invoice, and takes the amount from the IOC balance', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
@@ -91,9 +92,9 @@ describe('PurchasePage', () => {
       }),
     ).toBeInTheDocument()
 
-    // Recorded purchases are listed under their invoice, with what was paid.
+    // Recorded purchases are listed under their invoice, with what they took from IOC.
     expect(await screen.findByText(/Invoice IOC-111/)).toBeInTheDocument()
-    expect(screen.getByText(/Paid ₹8,500 · Cashier box → IOC/)).toBeInTheDocument()
+    expect(screen.getByText(/₹8,500 · from IOC balance/)).toBeInTheDocument()
 
     // Add a line; Record stays off until the invoice is typed.
     const [product] = screen.getAllByRole('combobox')
@@ -107,18 +108,24 @@ describe('PurchasePage', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. 9012345678'), { target: { value: ' IOC-222 ' } })
     expect(record).toBeEnabled()
 
-    // Pay IOC (picked by default) from the cashier box.
-    await screen.findByRole('option', { name: 'IOC' })
-    fireEvent.change(screen.getByLabelText('Amount paid'), { target: { value: '12000' } })
-    expect(screen.getByText('Record ac4 will also record ₹12,000 from Cashier box to IOC.')).toBeInTheDocument()
+    // The amount comes out of the money already with IOC (picked by default).
+    await screen.findByRole('option', { name: 'IOC — balance ₹20,000' })
+    const amount = screen.getByLabelText('Purchase amount')
+    fireEvent.change(amount, { target: { value: '25000' } })
+    expect(screen.getByText(/short by ₹5,000/)).toBeInTheDocument()
+    fireEvent.change(amount, { target: { value: '12000' } })
+    expect(
+      screen.getByText('IOC balance ₹20,000 − ₹12,000 = ₹8,000 left after this purchase.'),
+    ).toBeInTheDocument()
     fireEvent.click(record)
 
     await waitFor(() =>
       expect(posted[0]).toMatchObject({
         invoice_no: 'IOC-222',
         cylinders: [{ cylinder_type_id: 't14', qty: 20 }],
-        payment: { amount: 12000, vendor_id: 'v1', source_kind: 'cashier_box', method: 'cash' },
+        purchase: { amount: 12000, vendor_id: 'v1' },
       }),
     )
+    expect(await screen.findByText(/Recorded. ₹12,000 taken from IOC — ₹8,000 left./)).toBeInTheDocument()
   })
 })

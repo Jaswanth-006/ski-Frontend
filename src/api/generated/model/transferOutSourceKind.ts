@@ -15,4 +15,5 @@ export const TransferOutSourceKind = {
   bank_account: 'bank_account',
   person: 'person',
   online: 'online',
+  vendor: 'vendor',
 } as const;
