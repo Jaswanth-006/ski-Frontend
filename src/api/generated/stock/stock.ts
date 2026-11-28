@@ -31,6 +31,8 @@ import type {
   InventoryAdjust,
   InventoryOut,
   ListStockLoadsV1StockLoadsGetParams,
+  OpeningStockOut,
+  OpeningStockSet,
   ReturnRequest,
   StockIntake,
   StockLoadOut,
@@ -173,6 +175,209 @@ export function useStockOverviewV1StockOverviewGet<TData = Awaited<ReturnType<ty
 
 
 /**
+ * Opening stock per item (full / empty cylinders, accessories) and its date.
+ * @summary Get Opening Stock
+ */
+export type getOpeningStockV1StockOpeningGetResponse200 = {
+  data: OpeningStockOut
+  status: 200
+}
+    
+export type getOpeningStockV1StockOpeningGetResponseSuccess = (getOpeningStockV1StockOpeningGetResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getOpeningStockV1StockOpeningGetResponse = (getOpeningStockV1StockOpeningGetResponseSuccess)
+
+export const getGetOpeningStockV1StockOpeningGetUrl = () => {
+
+
+  
+
+  return `/v1/stock/opening`
+}
+
+export const getOpeningStockV1StockOpeningGet = async ( options?: RequestInit): Promise<getOpeningStockV1StockOpeningGetResponse> => {
+  
+  return customFetch<getOpeningStockV1StockOpeningGetResponse>(getGetOpeningStockV1StockOpeningGetUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetOpeningStockV1StockOpeningGetQueryKey = () => {
+    return [
+    `/v1/stock/opening`
+    ] as const;
+    }
+
+    
+export const getGetOpeningStockV1StockOpeningGetQueryOptions = <TData = Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOpeningStockV1StockOpeningGetQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>> = ({ signal }) => getOpeningStockV1StockOpeningGet({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOpeningStockV1StockOpeningGetQueryResult = NonNullable<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>>
+export type GetOpeningStockV1StockOpeningGetQueryError = unknown
+
+
+export function useGetOpeningStockV1StockOpeningGet<TData = Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>,
+          TError,
+          Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOpeningStockV1StockOpeningGet<TData = Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>,
+          TError,
+          Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOpeningStockV1StockOpeningGet<TData = Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Opening Stock
+ */
+
+export function useGetOpeningStockV1StockOpeningGet<TData = Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpeningStockV1StockOpeningGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOpeningStockV1StockOpeningGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+/**
+ * Owner: set the stock on hand at the start of ``as_of`` (replaces the saved one).
+ * @summary Set Opening Stock
+ */
+export type setOpeningStockV1StockOpeningPutResponse200 = {
+  data: OpeningStockOut
+  status: 200
+}
+
+export type setOpeningStockV1StockOpeningPutResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+    
+export type setOpeningStockV1StockOpeningPutResponseSuccess = (setOpeningStockV1StockOpeningPutResponse200) & {
+  headers: Headers;
+};
+export type setOpeningStockV1StockOpeningPutResponseError = (setOpeningStockV1StockOpeningPutResponse422) & {
+  headers: Headers;
+};
+
+export type setOpeningStockV1StockOpeningPutResponse = (setOpeningStockV1StockOpeningPutResponseSuccess | setOpeningStockV1StockOpeningPutResponseError)
+
+export const getSetOpeningStockV1StockOpeningPutUrl = () => {
+
+
+  
+
+  return `/v1/stock/opening`
+}
+
+export const setOpeningStockV1StockOpeningPut = async (openingStockSet: OpeningStockSet, options?: RequestInit): Promise<setOpeningStockV1StockOpeningPutResponse> => {
+  
+  return customFetch<setOpeningStockV1StockOpeningPutResponse>(getSetOpeningStockV1StockOpeningPutUrl(),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      openingStockSet,)
+  }
+);}
+
+
+
+
+export const getSetOpeningStockV1StockOpeningPutMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOpeningStockV1StockOpeningPut>>, TError,{data: OpeningStockSet}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOpeningStockV1StockOpeningPut>>, TError,{data: OpeningStockSet}, TContext> => {
+
+const mutationKey = ['setOpeningStockV1StockOpeningPut'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOpeningStockV1StockOpeningPut>>, {data: OpeningStockSet}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setOpeningStockV1StockOpeningPut(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOpeningStockV1StockOpeningPutMutationResult = NonNullable<Awaited<ReturnType<typeof setOpeningStockV1StockOpeningPut>>>
+    export type SetOpeningStockV1StockOpeningPutMutationBody = OpeningStockSet
+    export type SetOpeningStockV1StockOpeningPutMutationError = HTTPValidationError
+
+    /**
+ * @summary Set Opening Stock
+ */
+export const useSetOpeningStockV1StockOpeningPut = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOpeningStockV1StockOpeningPut>>, TError,{data: OpeningStockSet}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setOpeningStockV1StockOpeningPut>>,
+        TError,
+        {data: OpeningStockSet},
+        TContext
+      > => {
+
+      const mutationOptions = getSetOpeningStockV1StockOpeningPutMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * ac4 — stock received from the plant (full cylinders + accessories); its cost, if
 given, is taken from the vendor's balance.
  * @summary Stock Ac4

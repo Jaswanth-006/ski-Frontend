@@ -23,6 +23,7 @@ import { AccessoriesSection } from './AccessoriesSection'
 import { CustomersSection } from './CustomersSection'
 import { ExpenseItemsSection } from './ExpenseItemsSection'
 import { OtherSalesSection } from './OtherSalesSection'
+import { OpeningStockSection } from './OpeningStockSection'
 import { PricingSection } from './PricingSection'
 
 const ALL_PARAMS = { active: 'all' as const }
@@ -133,6 +134,8 @@ export function CatalogPage() {
       </Card>
 
       <AccessoriesSection />
+
+      <OpeningStockSection />
 
       <PricingSection />
 
