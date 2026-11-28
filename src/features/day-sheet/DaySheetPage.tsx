@@ -8,7 +8,7 @@ import {
   useReopenDayV1DaySheetOnDateReopenPost,
   useGetDaySheetV1DaySheetOnDateGet,
 } from '@/api/generated/day-sheet/day-sheet'
-import type { DaySheetRow } from '@/api/generated/model'
+import type { DaySheetOut, DaySheetRow } from '@/api/generated/model'
 import { useAuthStore } from '@/state/auth'
 import { useAuth } from '@/auth/useAuth'
 import { AppShell } from '@/components/app/AppShell'
@@ -181,6 +181,45 @@ export function DaySheetPage() {
           <div className="py-8 text-center text-[13px] text-muted">No sales on this day.</div>
         ) : null}
       </Card>
+
+      {sheet ? <AgencyExpenses sheet={sheet} /> : null}
     </AppShell>
+  )
+}
+
+/** The agency's own expenses that day (not a delivery boy's), with the day's expense totals. */
+function AgencyExpenses({ sheet }: { sheet: DaySheetOut }) {
+  const agency = Number(sheet.agency_expense_total ?? 0)
+  const boys = Number(sheet.expenses_total) - agency
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader title="Agency expenses" hint="Expenses of the agency itself — not a delivery boy's" />
+      {(sheet.agency_expenses ?? []).length === 0 ? (
+        <div className="py-8 text-center text-[13px] text-muted">No agency expenses on this day.</div>
+      ) : (
+        <DataTable
+          columns={[
+            { key: 'item', header: 'Item', render: (e) => <span className="font-medium text-ink">{e.item_name}</span> },
+            { key: 'method', header: 'Paid', render: (e) => (e.method === 'cash' ? 'Cash (box)' : 'Digital') },
+            { key: 'note', header: 'Note', render: (e) => <span className="text-muted">{e.note || '—'}</span> },
+            { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money value={Number(e.amount)} bare /> },
+          ]}
+          data={sheet.agency_expenses ?? []}
+          getRowKey={(e) => e.id}
+          footer={['Total', '', '', <Money key="t" value={agency} bare />]}
+        />
+      )}
+      <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 px-[18px] py-3 border-t border-line text-[12.5px] text-muted num">
+        <span>
+          Delivery boys' expenses <Money value={boys} bare className="text-ink font-medium" />
+        </span>
+        <span>
+          Agency expenses <Money value={agency} bare className="text-ink font-medium" />
+        </span>
+        <span>
+          All expenses <Money value={Number(sheet.expenses_total)} bare className="font-display font-bold text-ink" />
+        </span>
+      </div>
+    </Card>
   )
 }

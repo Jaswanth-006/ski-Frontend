@@ -10,6 +10,7 @@ import type { DaySheetRow } from './daySheetRow';
 import type { DaySheetTotals } from './daySheetTotals';
 import type { Denomination } from './denomination';
 import type { StockSummary } from './stockSummary';
+import type { AgencyExpense } from './agencyExpense';
 
 export interface DaySheetOut {
   business_date: string;
@@ -23,4 +24,6 @@ export interface DaySheetOut {
   cashier_opening: string;
   cashier_closing: string;
   stock: StockSummary;
+  agency_expenses?: AgencyExpense[];
+  agency_expense_total?: string;
 }

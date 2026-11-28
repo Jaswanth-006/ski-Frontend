@@ -35,6 +35,11 @@ const people = [
   person({ id: 'c1', name: 'Suresh', kind: 'creditor', opening_balance: '5000', balance: '5000' }),
 ]
 
+const boys = [
+  { delivery_id: 'b1', delivery_name: 'Murugan', charged: '1200', repaid: '200', balance: '1000' },
+  { delivery_id: 'b2', delivery_name: 'Settled Boy', charged: '500', repaid: '500', balance: '0' },
+]
+
 describe('PeoplePage', () => {
   let posted: unknown[]
 
@@ -48,6 +53,7 @@ describe('PeoplePage', () => {
           return new Response(JSON.stringify(people[0]), { status: 201 })
         }
         if (url.includes('/v1/people')) return new Response(JSON.stringify(people), { status: 200 })
+        if (url.includes('/v1/delivery-balances/summary')) return new Response(JSON.stringify(boys), { status: 200 })
         return new Response('[]', { status: 200 })
       }),
     )
@@ -75,6 +81,20 @@ describe('PeoplePage', () => {
 
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0]).toMatchObject({ name: 'Kumar', kind: 'debtor', opening_balance: 750 })
+  })
+
+  it('lists delivery boys who owe us among the debtors', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <PeoplePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Murugan')).toBeInTheDocument()
+    expect(screen.getByText('Delivery boy')).toBeInTheDocument()
+    expect(screen.queryByText('Settled Boy')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /balance page/i })).toBeInTheDocument()
   })
 
   it('shows creditors on their tab', async () => {
