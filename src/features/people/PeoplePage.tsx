@@ -9,7 +9,7 @@ import {
   useUpdatePersonV1PeoplePersonIdPatch,
 } from '@/api/generated/banking/banking'
 import { useBalanceSummaryV1DeliveryBalancesSummaryGet } from '@/api/generated/delivery-balances/delivery-balances'
-import type { DeliveryBalanceSummaryOut, PersonOut } from '@/api/generated/model'
+import type { PersonOut } from '@/api/generated/model'
 import { useAuth } from '@/auth/useAuth'
 import { AppShell } from '@/components/app/AppShell'
 import { DataTable, type Column } from '@/components/app/DataTable'
@@ -23,13 +23,17 @@ import { cn } from '@/lib/cn'
 
 type Kind = 'debtor' | 'creditor'
 
+// Rows for delivery boys who owe us carry this id prefix (they aren't people records).
+const BOY = 'boy:'
+const isBoy = (p: PersonOut) => p.id.startsWith(BOY)
+
 const COPY: Record<
   Kind,
   { title: string; hint: string; opening: string; out: string; in: string; balance: string; total: string }
 > = {
   debtor: {
     title: 'Debtors',
-    hint: 'People we gave money to — they owe us',
+    hint: 'People we gave money to, and delivery boys with an unpaid balance — they owe us',
     opening: 'Already owed us',
     out: 'Given',
     in: 'Paid back',
@@ -59,7 +63,27 @@ export function PeoplePage() {
 
   const listQuery = useListPeopleV1PeopleGet({ active: 'all' })
   const all: PersonOut[] = listQuery.data?.status === 200 ? listQuery.data.data : []
-  const people = all.filter((p) => p.kind === kind)
+  // Delivery boys with an unpaid balance owe us too (their balance is kept on the Balance page).
+  const boysQuery = useBalanceSummaryV1DeliveryBalancesSummaryGet({ query: { enabled: kind === 'debtor' } })
+  const boys: PersonOut[] =
+    kind === 'debtor' && boysQuery.data?.status === 200
+      ? boysQuery.data.data
+          .filter((b) => Number(b.balance) > 0)
+          .map((b) => ({
+            id: `${BOY}${b.delivery_id}`,
+            name: b.delivery_name,
+            kind: 'debtor',
+            phone: null,
+            note: null,
+            is_active: true,
+            opening_balance: '0',
+            given: b.charged,
+            received: b.repaid,
+            balance: b.balance,
+            created_at: '',
+          }))
+      : []
+  const people = [...all.filter((p) => p.kind === kind), ...boys]
   const owed = people.filter((p) => p.is_active).reduce((t, p) => t + Number(p.balance), 0)
 
   const createMutation = useCreatePersonV1PeoplePost()
@@ -135,9 +159,18 @@ export function PeoplePage() {
       header: 'Name',
       render: (p) => (
         <div className={cn(!p.is_active && 'opacity-60')}>
-          <div className="font-medium text-ink">{p.name}</div>
+          <div className="font-medium text-ink inline-flex items-center gap-1.5">
+            {p.name}
+            {isBoy(p) ? (
+              <span className="inline-flex items-center rounded-full bg-surface px-[7px] py-[2px] text-[10px] font-semibold text-muted">
+                Delivery boy
+              </span>
+            ) : null}
+          </div>
           <div className="text-[11.5px] text-muted">
-            {[p.phone, p.note, p.is_active ? null : 'inactive'].filter(Boolean).join(' · ') || '—'}
+            {isBoy(p)
+              ? 'Unpaid sale balance'
+              : [p.phone, p.note, p.is_active ? null : 'inactive'].filter(Boolean).join(' · ') || '—'}
           </div>
         </div>
       ),
@@ -170,7 +203,14 @@ export function PeoplePage() {
     {
       key: 'actions',
       header: '',
-      render: (p) => (
+      render: (p) =>
+        isBoy(p) ? (
+          <div className="flex justify-end">
+            <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => navigate('/balance')}>
+              Balance page <ArrowRight size={14} />
+            </Button>
+          </div>
+        ) : (
         <div className="flex justify-end gap-2">
           <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => startEdit(p)}>
             Edit
@@ -179,7 +219,7 @@ export function PeoplePage() {
             {p.is_active ? 'Deactivate' : 'Reactivate'}
           </Button>
         </div>
-      ),
+        ),
     },
   ]
 
@@ -231,8 +271,6 @@ export function PeoplePage() {
         )}
       </Card>
 
-      {kind === 'debtor' ? <BoysOwing /> : null}
-
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? `Edit ${kind}` : `Add ${kind}`}>
         <div className="flex flex-col gap-4">
           <div>
@@ -269,36 +307,5 @@ export function PeoplePage() {
         </div>
       </Modal>
     </AppShell>
-  )
-}
-
-/** Delivery boys with an unpaid balance also owe us — managed on the Balance page. */
-function BoysOwing() {
-  const navigate = useNavigate()
-  const q = useBalanceSummaryV1DeliveryBalancesSummaryGet()
-  const boys: DeliveryBalanceSummaryOut[] = (q.data?.status === 200 ? q.data.data : []).filter(
-    (b) => Number(b.balance) > 0,
-  )
-  if (boys.length === 0) return null
-  return (
-    <Card>
-      <CardHeader
-        title="Delivery boys who owe us"
-        hint="From unpaid sale settlements"
-        right={
-          <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => navigate('/balance')}>
-            Manage <ArrowRight size={14} />
-          </Button>
-        }
-      />
-      <div className="px-[18px] pb-4 pt-1 flex flex-col">
-        {boys.map((b) => (
-          <div key={b.delivery_id} className="flex items-center justify-between gap-3 py-2.5 border-b border-line last:border-0">
-            <span className="text-[13.5px] font-medium text-ink">{b.delivery_name}</span>
-            <Money value={Number(b.balance)} className="font-display font-bold text-bad" />
-          </div>
-        ))}
-      </div>
-    </Card>
   )
 }

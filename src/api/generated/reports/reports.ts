@@ -34,6 +34,10 @@ import type {
   ExpenseReportRow,
   ExpenseReportV1ReportsExpensesGetParams,
   HTTPValidationError,
+  PurchaseReportOut,
+  PurchaseReportV1ReportsPurchasesGetParams,
+  SalesReportOut,
+  SalesReportV1ReportsSalesGetParams,
   StockReportRow,
   StockReportV1ReportsStockGetParams
 } from '.././model';
@@ -945,6 +949,258 @@ export function useDepositLedgerV1ReportsDepositsKindRefGet<TData = Awaited<Retu
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDepositLedgerV1ReportsDepositsKindRefGetQueryOptions(kind,ref,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+/**
+ * Every ac4 purchase in the range: invoice, what came, what it cost.
+ * @summary Purchase Report
+ */
+export type purchaseReportV1ReportsPurchasesGetResponse200 = {
+  data: PurchaseReportOut
+  status: 200
+}
+
+export type purchaseReportV1ReportsPurchasesGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+    
+export type purchaseReportV1ReportsPurchasesGetResponseSuccess = (purchaseReportV1ReportsPurchasesGetResponse200) & {
+  headers: Headers;
+};
+export type purchaseReportV1ReportsPurchasesGetResponseError = (purchaseReportV1ReportsPurchasesGetResponse422) & {
+  headers: Headers;
+};
+
+export type purchaseReportV1ReportsPurchasesGetResponse = (purchaseReportV1ReportsPurchasesGetResponseSuccess | purchaseReportV1ReportsPurchasesGetResponseError)
+
+export const getPurchaseReportV1ReportsPurchasesGetUrl = (params: PurchaseReportV1ReportsPurchasesGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/reports/purchases?${stringifiedParams}` : `/v1/reports/purchases`
+}
+
+export const purchaseReportV1ReportsPurchasesGet = async (params: PurchaseReportV1ReportsPurchasesGetParams, options?: RequestInit): Promise<purchaseReportV1ReportsPurchasesGetResponse> => {
+  
+  return customFetch<purchaseReportV1ReportsPurchasesGetResponse>(getPurchaseReportV1ReportsPurchasesGetUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPurchaseReportV1ReportsPurchasesGetQueryKey = (params?: PurchaseReportV1ReportsPurchasesGetParams,) => {
+    return [
+    `/v1/reports/purchases`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPurchaseReportV1ReportsPurchasesGetQueryOptions = <TData = Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError = HTTPValidationError>(params: PurchaseReportV1ReportsPurchasesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchaseReportV1ReportsPurchasesGetQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>> = ({ signal }) => purchaseReportV1ReportsPurchasesGet(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchaseReportV1ReportsPurchasesGetQueryResult = NonNullable<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>>
+export type PurchaseReportV1ReportsPurchasesGetQueryError = HTTPValidationError
+
+
+export function usePurchaseReportV1ReportsPurchasesGet<TData = Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError = HTTPValidationError>(
+ params: PurchaseReportV1ReportsPurchasesGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseReportV1ReportsPurchasesGet<TData = Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError = HTTPValidationError>(
+ params: PurchaseReportV1ReportsPurchasesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseReportV1ReportsPurchasesGet<TData = Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError = HTTPValidationError>(
+ params: PurchaseReportV1ReportsPurchasesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Purchase Report
+ */
+
+export function usePurchaseReportV1ReportsPurchasesGet<TData = Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError = HTTPValidationError>(
+ params: PurchaseReportV1ReportsPurchasesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseReportV1ReportsPurchasesGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchaseReportV1ReportsPurchasesGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+/**
+ * Sales per day; the owner also gets profit / loss (sales − purchases − expenses).
+ * @summary Sales Report
+ */
+export type salesReportV1ReportsSalesGetResponse200 = {
+  data: SalesReportOut
+  status: 200
+}
+
+export type salesReportV1ReportsSalesGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+    
+export type salesReportV1ReportsSalesGetResponseSuccess = (salesReportV1ReportsSalesGetResponse200) & {
+  headers: Headers;
+};
+export type salesReportV1ReportsSalesGetResponseError = (salesReportV1ReportsSalesGetResponse422) & {
+  headers: Headers;
+};
+
+export type salesReportV1ReportsSalesGetResponse = (salesReportV1ReportsSalesGetResponseSuccess | salesReportV1ReportsSalesGetResponseError)
+
+export const getSalesReportV1ReportsSalesGetUrl = (params: SalesReportV1ReportsSalesGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/reports/sales?${stringifiedParams}` : `/v1/reports/sales`
+}
+
+export const salesReportV1ReportsSalesGet = async (params: SalesReportV1ReportsSalesGetParams, options?: RequestInit): Promise<salesReportV1ReportsSalesGetResponse> => {
+  
+  return customFetch<salesReportV1ReportsSalesGetResponse>(getSalesReportV1ReportsSalesGetUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getSalesReportV1ReportsSalesGetQueryKey = (params?: SalesReportV1ReportsSalesGetParams,) => {
+    return [
+    `/v1/reports/sales`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSalesReportV1ReportsSalesGetQueryOptions = <TData = Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError = HTTPValidationError>(params: SalesReportV1ReportsSalesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSalesReportV1ReportsSalesGetQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>> = ({ signal }) => salesReportV1ReportsSalesGet(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SalesReportV1ReportsSalesGetQueryResult = NonNullable<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>>
+export type SalesReportV1ReportsSalesGetQueryError = HTTPValidationError
+
+
+export function useSalesReportV1ReportsSalesGet<TData = Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError = HTTPValidationError>(
+ params: SalesReportV1ReportsSalesGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>,
+          TError,
+          Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesReportV1ReportsSalesGet<TData = Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError = HTTPValidationError>(
+ params: SalesReportV1ReportsSalesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>,
+          TError,
+          Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesReportV1ReportsSalesGet<TData = Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError = HTTPValidationError>(
+ params: SalesReportV1ReportsSalesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Sales Report
+ */
+
+export function useSalesReportV1ReportsSalesGet<TData = Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError = HTTPValidationError>(
+ params: SalesReportV1ReportsSalesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesReportV1ReportsSalesGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSalesReportV1ReportsSalesGetQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

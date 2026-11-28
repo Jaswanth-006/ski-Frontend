@@ -4,9 +4,16 @@ import {
   useDeliveryReportV1ReportsDeliveryGet,
   useDepositReportV1ReportsDepositsGet,
   useExpenseReportV1ReportsExpensesGet,
+  usePurchaseReportV1ReportsPurchasesGet,
+  useSalesReportV1ReportsSalesGet,
   useStockReportV1ReportsStockGet,
 } from '@/api/generated/reports/reports'
-import type { DepositReportRow, StockReportRow } from '@/api/generated/model'
+import type {
+  DepositReportRow,
+  PurchaseReportOut,
+  SalesReportOut,
+  StockReportRow,
+} from '@/api/generated/model'
 import { PLACE_KIND } from './DepositLedgerPage'
 import { AppShell } from '@/components/app/AppShell'
 import { DataTable, type Column } from '@/components/app/DataTable'
@@ -21,13 +28,16 @@ import { todayISO } from '@/lib/date'
 const today = todayISO
 const monthStart = () => today().slice(0, 8) + '01'
 
-type Tab = 'stock' | 'delivery' | 'expenses' | 'deposits'
+type Tab = 'stock' | 'delivery' | 'expenses' | 'deposits' | 'purchases' | 'sales'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'stock', label: 'Stock' },
   { key: 'delivery', label: 'Delivery' },
   { key: 'expenses', label: 'Expenses' },
   { key: 'deposits', label: 'Deposits' },
+  { key: 'purchases', label: 'Purchases' },
+  { key: 'sales', label: 'Sales' },
 ]
+const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.')
 
 export function ReportsPage() {
   const [search, setSearch] = useSearchParams()
@@ -53,8 +63,29 @@ export function ReportsPage() {
     query: { enabled: tab === 'deposits' },
   })
 
-  const active = { stock: stockQ, delivery: delivQ, expenses: expQ, deposits: depQ }[tab]
-  const rows: unknown[] = active.data?.status === 200 ? (active.data.data as unknown[]) : []
+  const purQ = usePurchaseReportV1ReportsPurchasesGet(params, {
+    query: { enabled: tab === 'purchases' },
+  })
+  const salQ = useSalesReportV1ReportsSalesGet(params, { query: { enabled: tab === 'sales' } })
+  const purchases: PurchaseReportOut | null = purQ.data?.status === 200 ? purQ.data.data : null
+  const sales: SalesReportOut | null = salQ.data?.status === 200 ? salQ.data.data : null
+
+  const active = {
+    stock: stockQ,
+    delivery: delivQ,
+    expenses: expQ,
+    deposits: depQ,
+    purchases: purQ,
+    sales: salQ,
+  }[tab]
+  const rows: unknown[] =
+    tab === 'purchases'
+      ? (purchases?.rows ?? [])
+      : tab === 'sales'
+        ? (sales?.rows ?? [])
+        : active.data?.status === 200
+          ? (active.data.data as unknown[])
+          : []
 
   const exportCsv = () => {
     if (tab === 'stock') {
@@ -72,6 +103,42 @@ export function ReportsPage() {
       const r = rows as { item_name: string; total: string; count: number }[]
       downloadCsv(`expenses_${start}_${end}`, ['Item', 'Total', 'Count'],
         r.map((x) => [x.item_name, x.total, x.count]))
+    } else if (tab === 'purchases' && purchases) {
+      downloadCsv(
+        `purchases_${start}_${end}`,
+        ['Date', 'Invoice', 'Items', 'Cylinders', 'Accessories', 'Amount', 'From balance of', 'Entered by'],
+        [
+          ...purchases.rows.map((x) => [
+            x.business_date,
+            x.invoice_no ?? '',
+            x.items,
+            x.cylinders,
+            x.accessories,
+            x.amount ?? '',
+            x.vendor_name ?? '',
+            x.entered_by ?? '',
+          ]),
+          ['Total', '', '', purchases.cylinders, purchases.accessories, purchases.amount, '', ''],
+        ],
+      )
+    } else if (tab === 'sales' && sales) {
+      downloadCsv(
+        `sales_${start}_${end}`,
+        ['Date', 'Invoices', 'Cylinders', 'Sales', 'Cash', 'UPI', 'Online', 'Unpaid'],
+        [
+          ...sales.rows.map((x) => [x.business_date, x.invoices, x.cylinders, x.amount, x.cash, x.upi, x.online, x.balance]),
+          ['Total', sales.invoices, sales.cylinders, sales.amount, sales.cash, sales.upi, sales.online, sales.balance],
+          ...(sales.profit != null
+            ? [
+                [],
+                ['Sales', '', '', sales.amount],
+                ['Less purchases (ac4)', '', '', sales.purchases ?? ''],
+                ['Less expenses', '', '', sales.expenses ?? ''],
+                [Number(sales.profit) < 0 ? 'Loss' : 'Profit', '', '', sales.profit],
+              ]
+            : []),
+        ],
+      )
     } else {
       const r = rows as DepositReportRow[]
       downloadCsv(`deposits_${start}_${end}`, ['Place', 'Type', 'Money in', 'Money out', 'Count'],
@@ -79,8 +146,42 @@ export function ReportsPage() {
     }
   }
 
+  const money = (v: unknown, className?: string) =>
+    Number(v) ? <Money value={Number(v)} bare className={className} /> : <span className="text-muted">—</span>
+
   const columns: Column<Record<string, unknown>>[] =
-    tab === 'stock'
+    tab === 'purchases'
+      ? [
+          { key: 'date', header: 'Date', render: (r) => <span className="num">{ddmmyyyy(r.business_date as string)}</span> },
+          { key: 'invoice', header: 'Invoice', render: (r) => <span className="num font-medium text-ink">{(r.invoice_no as string | null) ?? '—'}</span> },
+          { key: 'items', header: 'Items', render: (r) => <span className="num">{r.items as string}</span> },
+          { key: 'cyl', header: 'Cylinders', numeric: true, render: (r) => (r.cylinders as number) || '—' },
+          {
+            key: 'amount',
+            header: 'Amount ₹',
+            numeric: true,
+            render: (r) =>
+              r.amount == null ? (
+                <span className="text-warn text-[12px]">not entered</span>
+              ) : (
+                <Money value={Number(r.amount)} bare className="font-medium text-ink" />
+              ),
+          },
+          { key: 'vendor', header: 'From balance of', render: (r) => <span className="text-muted">{(r.vendor_name as string | null) ?? '—'}</span> },
+          { key: 'by', header: 'Entered by', render: (r) => <span className="text-muted">{(r.entered_by as string | null) ?? '—'}</span> },
+        ]
+      : tab === 'sales'
+        ? [
+            { key: 'date', header: 'Date', render: (r) => <span className="num">{ddmmyyyy(r.business_date as string)}</span> },
+            { key: 'inv', header: 'Invoices', numeric: true, render: (r) => r.invoices as number },
+            { key: 'cyl', header: 'Cylinders', numeric: true, render: (r) => r.cylinders as number },
+            { key: 'amount', header: 'Sales ₹', numeric: true, render: (r) => <Money value={Number(r.amount)} bare className="font-medium text-ink" /> },
+            { key: 'cash', header: 'Cash ₹', numeric: true, render: (r) => money(r.cash) },
+            { key: 'upi', header: 'UPI ₹', numeric: true, render: (r) => money(r.upi) },
+            { key: 'online', header: 'Online ₹', numeric: true, render: (r) => money(r.online) },
+            { key: 'balance', header: 'Unpaid ₹', numeric: true, render: (r) => money(r.balance, 'text-bad') },
+          ]
+        : tab === 'stock'
       ? [
           {
             key: 'label',
@@ -200,7 +301,11 @@ export function ReportsPage() {
           hint={
             tab === 'stock'
               ? 'Full: received = ac4, issue = sales · Empty: received = from sales, issue = erv'
-              : 'Pick a type and a date range'
+              : tab === 'purchases'
+              ? 'Every ac4 entry — the amount is taken from the vendor (IOC) balance'
+              : tab === 'sales'
+                ? 'Approved sales per day'
+                : 'Pick a type and a date range'
           }
           right={
             <div className="flex items-center gap-3">
@@ -239,9 +344,83 @@ export function ReportsPage() {
             columns={columns}
             data={rows as Record<string, unknown>[]}
             getRowKey={(_r, i) => i}
+            footer={
+              tab === 'purchases' && purchases
+                ? purchaseFooter(purchases)
+                : tab === 'sales' && sales
+                  ? salesFooter(sales)
+                  : undefined
+            }
           />
         )}
+        {tab === 'purchases' && purchases && purchases.missing_amount > 0 ? (
+          <p className="px-[18px] py-3 text-[12.5px] text-warn border-t border-line">
+            {purchases.missing_amount} {purchases.missing_amount === 1 ? 'entry has' : 'entries have'} no amount yet —
+            add it in Corrections → Purchase.
+          </p>
+        ) : null}
+        {tab === 'sales' && sales && sales.profit != null ? <ProfitPanel sales={sales} /> : null}
       </Card>
     </AppShell>
+  )
+}
+
+function purchaseFooter(p: PurchaseReportOut) {
+  return [
+    'Total',
+    '',
+    p.accessories ? `${p.accessories} accessories` : '',
+    p.cylinders,
+    <Money key="a" value={Number(p.amount)} bare className="font-display font-bold text-ink" />,
+    '',
+    '',
+  ]
+}
+
+function salesFooter(s: SalesReportOut) {
+  return [
+    'Total',
+    s.invoices,
+    s.cylinders,
+    <Money key="a" value={Number(s.amount)} bare className="font-display font-bold text-ink" />,
+    <Money key="c" value={Number(s.cash)} bare />,
+    <Money key="u" value={Number(s.upi)} bare />,
+    <Money key="o" value={Number(s.online)} bare />,
+    <Money key="b" value={Number(s.balance)} bare className={Number(s.balance) ? 'text-bad' : undefined} />,
+  ]
+}
+
+/** Owner only: sales − ac4 purchases − expenses over the range. */
+function ProfitPanel({ sales }: { sales: SalesReportOut }) {
+  const profit = Number(sales.profit)
+  const loss = profit < 0
+  const line = (label: string, value: number, sign: string) => (
+    <div className="flex items-center justify-between gap-6 py-1">
+      <span className="text-muted">{label}</span>
+      <span className="num">
+        {sign} <Money value={value} bare />
+      </span>
+    </div>
+  )
+  return (
+    <div className="border-t border-line px-[18px] py-4 flex justify-end">
+      <div className="w-full max-w-[360px] text-[13px]">
+        {line('Sales', Number(sales.amount), '')}
+        {line('Purchases (ac4)', Number(sales.purchases ?? 0), '−')}
+        {line('Expenses', Number(sales.expenses ?? 0), '−')}
+        <div
+          className={cn(
+            'mt-1 flex items-center justify-between gap-6 border-t border-line pt-2 font-display font-bold text-[15px]',
+            loss ? 'text-bad' : 'text-ok',
+          )}
+        >
+          <span>{loss ? 'Loss' : 'Profit'}</span>
+          <Money value={Math.abs(profit)} bare />
+        </div>
+        <p className="mt-1.5 text-[11.5px] text-muted">
+          Purchases count on the day they were bought, so a short range can show a loss while stock is still unsold.
+        </p>
+      </div>
+    </div>
   )
 }
