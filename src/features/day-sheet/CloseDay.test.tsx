@@ -30,6 +30,14 @@ describe('Closing the day', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('does not show the office what the books expect before the count', () => {
+    show(<CloseDayDialog sheet={{ ...sheet, expected_cash: null }} onClose={vi.fn()} onDone={async () => undefined} />)
+    fireEvent.change(screen.getByLabelText('Cash you counted'), { target: { value: '900' } })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/should be in the box/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close day' })).toBeEnabled()
+  })
+
   it('tells a counted day from one that was never counted', () => {
     const { rerender } = show(<CashCount sheet={{ ...sheet, counted_cash: '1000.00' }} />)
     expect(screen.getByText('Matches')).toBeInTheDocument()

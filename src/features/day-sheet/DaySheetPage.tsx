@@ -16,6 +16,7 @@ import { StatusPill } from '@/components/app/StatusPill'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { DayCountCard } from '@/features/daily/DayCountCard'
 import { CashCount, CloseDayDialog } from './CloseDay'
 import { todayISO } from '@/lib/date'
 
@@ -178,6 +179,7 @@ export function DaySheetPage() {
       </Card>
 
       {sheet?.is_closed ? <CashCount sheet={sheet} /> : null}
+      {sheet ? <DayCountCard date={date} isLocked={!!sheet.is_closed} /> : null}
       {closing && sheet ? (
         <CloseDayDialog sheet={sheet} onClose={() => setClosing(false)} onDone={invalidate} />
       ) : null}

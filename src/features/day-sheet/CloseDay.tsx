@@ -29,12 +29,13 @@ interface CloseDayDialogProps {
 /** Count the notes, compare with what the entries say should be there, then lock the day. */
 export function CloseDayDialog({ sheet, onClose, onDone }: CloseDayDialogProps) {
   const close = useCloseDayV1DaySheetOnDateClosePost()
-  const [counted, setCounted] = useState('')
+  const [counted, setCounted] = useState(sheet.counted_cash == null ? '' : String(Number(sheet.counted_cash)))
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const expected = Number(sheet.expected_cash ?? 0)
+  // Hidden from the office until the notes are counted, so nobody types what the app shows.
+  const expected = sheet.expected_cash == null ? null : Number(sheet.expected_cash)
   const isCounted = counted.trim() !== ''
-  const difference = isCounted ? paise(Number(counted) - expected) : 0
+  const difference = isCounted && expected !== null ? paise(Number(counted) - expected) : null
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
@@ -55,10 +56,14 @@ export function CloseDayDialog({ sheet, onClose, onDone }: CloseDayDialogProps) 
   return (
     <Modal open onClose={onClose} title="Close the day">
       <form onSubmit={save} className="flex flex-col gap-4">
-        <div className="flex items-center justify-between text-[13px]">
-          <span className="text-muted">Cash that should be in the box</span>
-          <Money value={expected} exact className="font-display text-[18px] font-bold text-ink" />
-        </div>
+        {expected === null ? (
+          <p className="text-[13px] text-muted">Count the notes in the box. After you close, the sheet shows if any are missing.</p>
+        ) : (
+          <div className="flex items-center justify-between text-[13px]">
+            <span className="text-muted">Cash that should be in the box</span>
+            <Money value={expected} exact className="font-display text-[18px] font-bold text-ink" />
+          </div>
+        )}
         <div>
           <label htmlFor="counted-cash" className="mb-1.5 block text-[13px] font-medium text-ink">
             Cash you counted
@@ -74,17 +79,17 @@ export function CloseDayDialog({ sheet, onClose, onDone }: CloseDayDialogProps) 
             onChange={(e) => setCounted(e.target.value)}
           />
         </div>
-        {isCounted ? (
+        {difference !== null ? (
           <div className="flex items-center justify-between text-[13px]" role="status">
             <span className="text-muted">Difference</span>
             <Difference value={difference} />
           </div>
-        ) : (
+        ) : isCounted ? null : (
           <p className="text-[12px] text-muted">
             Without a count, missing cash can&apos;t be noticed. You can still close the day.
           </p>
         )}
-        {difference !== 0 ? (
+        {isCounted && difference !== 0 ? (
           <div>
             <label htmlFor="cash-note" className="mb-1.5 block text-[13px] font-medium text-ink">
               What happened, if you know

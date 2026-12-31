@@ -3816,6 +3816,101 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/checklist:
+    get:
+      tags:
+      - daily
+      summary: Get Checklist
+      operationId: get_checklist_v1_checklist_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/day-sheet/{on_date}/count:
+    get:
+      tags:
+      - daily
+      summary: Get Day Count
+      operationId: get_day_count_v1_day_sheet__on_date__count_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: on_date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+          title: On Date
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayCountOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - daily
+      summary: Save Day Count
+      description: Save what was counted; the answer shows what the books expected.
+      operationId: save_day_count_v1_day_sheet__on_date__count_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: on_date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+          title: On Date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayCountIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayCountOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/gst/setup:
     get:
       tags:
@@ -5615,6 +5710,53 @@ components:
       - hand_cash_repaid
       - hand_cash_closing
       title: CashierBoxOut
+    ChecklistItem:
+      properties:
+        key:
+          type: string
+          title: Key
+        title:
+          type: string
+          title: Title
+        detail:
+          type: string
+          title: Detail
+        done:
+          type: boolean
+          title: Done
+        link:
+          type: string
+          title: Link
+      type: object
+      required:
+      - key
+      - title
+      - detail
+      - done
+      - link
+      title: ChecklistItem
+    ChecklistOut:
+      properties:
+        business_date:
+          type: string
+          format: date
+          title: Business Date
+        items:
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+          type: array
+          title: Items
+        setup:
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+          type: array
+          title: Setup
+      type: object
+      required:
+      - business_date
+      - items
+      - setup
+      title: ChecklistOut
     ChequeCreate:
       properties:
         direction:
@@ -6085,6 +6227,60 @@ components:
           title: Credit Limit
       type: object
       title: CustomerUpdate
+    CylinderCount:
+      properties:
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        condition:
+          type: string
+          enum:
+          - full
+          - empty
+          title: Condition
+        counted:
+          type: integer
+          maximum: 1000000.0
+          minimum: 0.0
+          title: Counted
+      type: object
+      required:
+      - cylinder_type_id
+      - condition
+      - counted
+      title: CylinderCount
+    CylinderCountOut:
+      properties:
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        condition:
+          type: string
+          enum:
+          - full
+          - empty
+          title: Condition
+        counted:
+          type: integer
+          maximum: 1000000.0
+          minimum: 0.0
+          title: Counted
+        label:
+          type: string
+          title: Label
+        expected:
+          type: integer
+          title: Expected
+      type: object
+      required:
+      - cylinder_type_id
+      - condition
+      - counted
+      - label
+      - expected
+      title: CylinderCountOut
     CylinderMovementOut:
       properties:
         business_date:
@@ -6256,6 +6452,63 @@ components:
       type: object
       title: DayClose
       description: Notes counted in the cashier box at the end of the day.
+    DayCountIn:
+      properties:
+        cash:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Cash
+        note:
+          anyOf:
+          - type: string
+            maxLength: 280
+          - type: 'null'
+          title: Note
+        cylinders:
+          items:
+            $ref: '#/components/schemas/CylinderCount'
+          type: array
+          title: Cylinders
+      type: object
+      title: DayCountIn
+      description: What was really there. The answer shows what the books expected.
+    DayCountOut:
+      properties:
+        business_date:
+          type: string
+          format: date
+          title: Business Date
+        cash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cash
+        expected_cash:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Expected Cash
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        cylinders:
+          items:
+            $ref: '#/components/schemas/CylinderCountOut'
+          type: array
+          title: Cylinders
+      type: object
+      required:
+      - business_date
+      - cash
+      - expected_cash
+      - note
+      - cylinders
+      title: DayCountOut
     DaySheetOut:
       properties:
         business_date:
@@ -6308,9 +6561,10 @@ components:
           title: Agency Expense Total
           default: '0'
         expected_cash:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Expected Cash
-          default: '0'
         counted_cash:
           anyOf:
           - type: string

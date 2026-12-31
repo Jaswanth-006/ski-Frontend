@@ -29,6 +29,7 @@ import { Reveal } from '@/components/app/Reveal'
 import { StatusPill } from '@/components/app/StatusPill'
 import { useAuthStore } from '@/state/auth'
 import { AlertStrip } from '@/features/alerts/AlertStrip'
+import { DailyChecklist } from '@/features/daily/DailyChecklist'
 import { CollectionsChart } from './CollectionsChart'
 import { todayISO } from '@/lib/date'
 
@@ -151,6 +152,7 @@ export function DashboardPage() {
       }
     >
       <AlertStrip />
+      <DailyChecklist />
 
       {/* KPI ROW */}
       <Reveal delay={0.02}>

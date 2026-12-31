@@ -11,6 +11,7 @@ import type { DaySheetTotals } from './daySheetTotals';
 import type { Denomination } from './denomination';
 import type { StockSummary } from './stockSummary';
 import type { AgencyExpense } from './agencyExpense';
+import type { DaySheetOutExpectedCash } from './daySheetOutExpectedCash';
 import type { DaySheetOutCountedCash } from './daySheetOutCountedCash';
 import type { DaySheetOutCashNote } from './daySheetOutCashNote';
 
@@ -28,7 +29,7 @@ export interface DaySheetOut {
   stock: StockSummary;
   agency_expenses?: AgencyExpense[];
   agency_expense_total?: string;
-  expected_cash?: string;
+  expected_cash?: DaySheetOutExpectedCash;
   counted_cash?: DaySheetOutCountedCash;
   cash_note?: DaySheetOutCashNote;
 }
