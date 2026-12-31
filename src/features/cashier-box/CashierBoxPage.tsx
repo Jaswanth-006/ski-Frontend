@@ -52,10 +52,16 @@ export function CashierBoxPage() {
               <Line label="Collected (cash + UPI)" value={Number(box.collected)} sign="+" />
               <Line label="Balance repaid" value={Number(box.repaid)} sign="+" />
               <Line label="Put in (debtors, creditors, bank)" value={Number(box.received ?? 0)} sign="+" />
+              {Number(box.other_in ?? 0) ? (
+                <Line label="Starting cash, owner's money, other income" value={Number(box.other_in)} sign="+" />
+              ) : null}
               <Line label="Expenses" value={Number(box.expenses)} sign="−" />
               <Line label="Deposited out" value={Number(box.deposited)} sign="−" />
               {Number(box.upi_to_bank ?? 0) ? (
                 <Line label="UPI sent to bank (sales, repayments)" value={Number(box.upi_to_bank)} sign="−" />
+              ) : null}
+              {Number(box.other_out ?? 0) ? (
+                <Line label="Taken by the owner, staff pay and advances" value={Number(box.other_out)} sign="−" />
               ) : null}
               <div className="flex items-center justify-between pt-3.5 mt-1.5 border-t-2 border-line">
                 <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-ink">
