@@ -25,5 +25,6 @@ export interface DeliveryLedgerRow {
   online?: string;
   expenses?: string;
   repaid?: string;
+  written_off?: string;
   balance: string;
 }

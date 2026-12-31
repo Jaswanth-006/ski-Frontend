@@ -15,6 +15,8 @@ export function CustomerDialog({ customer, onClose }: { customer: CustomerOut; o
   const queryClient = useQueryClient()
   const update = useUpdateCustomerV1CustomersCustomerIdPatch()
   const [name, setName] = useState(customer.name)
+  const [phone, setPhone] = useState(customer.phone ?? '')
+  const [limit, setLimit] = useState(customer.credit_limit == null ? '' : String(Number(customer.credit_limit)))
   const [gstin, setGstin] = useState(customer.gstin ?? '')
   const [rate, setRate] = useState(customer.gst_rate == null ? '' : String(Number(customer.gst_rate)))
   const [error, setError] = useState<string | null>(null)
@@ -27,6 +29,8 @@ export function CustomerDialog({ customer, onClose }: { customer: CustomerOut; o
         customerId: customer.id,
         data: {
           name: name.trim(),
+          phone: phone.trim() || null,
+          credit_limit: limit === '' ? null : Number(limit),
           gstin: gstin.trim() || null,
           gst_rate: rate === '' ? null : Number(rate),
         },
@@ -45,6 +49,15 @@ export function CustomerDialog({ customer, onClose }: { customer: CustomerOut; o
         <div>
           <label htmlFor="c-name" className={LABEL}>Name</label>
           <Input id="c-name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="c-phone" className={LABEL}>Phone (for reminders)</label>
+          <Input id="c-phone" type="tel" maxLength={20} className="num" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="c-limit" className={LABEL}>Most they may owe ₹ (optional)</label>
+          <Input id="c-limit" type="number" min={0} className="num" value={limit} onChange={(e) => setLimit(e.target.value)} />
+          <p className={HINT}>You get an alert when they owe more than this.</p>
         </div>
         <div>
           <label htmlFor="c-gstin" className={LABEL}>GSTIN (only if they have one)</label>

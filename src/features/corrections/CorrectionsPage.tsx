@@ -598,7 +598,11 @@ function BalanceTab({ date }: { date: string }) {
       header: 'Type',
       render: (b) => (
         <span className={cn('font-medium', b.kind === 'repayment' ? 'text-ok' : 'text-bad')}>
-          {b.kind === 'repayment' ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}` : 'Owes'}
+          {b.kind === 'repayment'
+            ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}`
+            : b.kind === 'write_off'
+              ? 'Bad debt'
+              : 'Owes'}
         </span>
       ),
     },
@@ -682,7 +686,7 @@ function BalanceEditDialog({
   return (
     <EditDialog
       open
-      title={`Edit ${repayment ? 'repayment' : 'charge'} · ${entry.party_name}`}
+      title={`Edit ${repayment ? 'repayment' : entry.kind === 'write_off' ? 'bad debt' : 'charge'} · ${entry.party_name}`}
       onClose={onClose}
       onSave={(reason) =>
         onSave({

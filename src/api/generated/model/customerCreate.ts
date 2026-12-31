@@ -7,6 +7,8 @@
  */
 import type { CustomerCreateGstin } from './customerCreateGstin';
 import type { CustomerCreateGstRate } from './customerCreateGstRate';
+import type { CustomerCreatePhone } from './customerCreatePhone';
+import type { CustomerCreateCreditLimit } from './customerCreateCreditLimit';
 
 export interface CustomerCreate {
   /**
@@ -16,4 +18,6 @@ export interface CustomerCreate {
   name: string;
   gstin?: CustomerCreateGstin;
   gst_rate?: CustomerCreateGstRate;
+  phone?: CustomerCreatePhone;
+  credit_limit?: CustomerCreateCreditLimit;
 }

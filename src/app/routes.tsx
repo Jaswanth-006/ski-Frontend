@@ -15,6 +15,7 @@ import { CorrectionsPage } from '@/features/corrections/CorrectionsPage'
 import { DaySheetPage } from '@/features/day-sheet/DaySheetPage'
 import { DepositsPage } from '@/features/deposits/DepositsPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
+import { DuesPage } from '@/features/dues/DuesPage'
 import { GstPage } from '@/features/gst/GstPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MonthSheetPage } from '@/features/month-sheet/MonthSheetPage'
@@ -113,6 +114,14 @@ export function AppRoutes() {
         }
       />
       <Route path="/credit" element={<Navigate to="/people" replace />} />
+      <Route
+        path="/dues"
+        element={
+          <RoleGuard allow={OFFICE_AND_OWNER}>
+            <DuesPage />
+          </RoleGuard>
+        }
+      />
       <Route
         path="/balance"
         element={

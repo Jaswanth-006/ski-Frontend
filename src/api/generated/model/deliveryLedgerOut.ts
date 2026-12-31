@@ -21,5 +21,6 @@ export interface DeliveryLedgerOut {
   total_online: string;
   total_expenses: string;
   total_repaid: string;
+  total_written_off: string;
   total_balance: string;
 }

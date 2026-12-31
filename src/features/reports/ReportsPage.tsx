@@ -137,6 +137,7 @@ export function ReportsPage() {
                 ['Less damaged or lost stock', '', '', sales.stock_losses ?? ''],
                 ['Less expenses', '', '', sales.expenses ?? ''],
                 ['Less salaries', '', '', sales.salaries ?? ''],
+                ['Less bad debts and other costs', '', '', sales.other_costs ?? ''],
                 ['Add other income', '', '', sales.other_income ?? ''],
                 [Number(sales.profit) < 0 ? 'Loss' : 'Profit', '', '', sales.profit],
               ]
@@ -415,6 +416,7 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
         {Number(sales.stock_losses ?? 0) ? line('Damaged or lost stock', Number(sales.stock_losses), '−') : null}
         {line('Expenses', Number(sales.expenses ?? 0), '−')}
         {Number(sales.salaries ?? 0) ? line('Salaries', Number(sales.salaries), '−') : null}
+        {Number(sales.other_costs ?? 0) ? line('Bad debts and other costs', Number(sales.other_costs), '−') : null}
         {Number(sales.other_income ?? 0) ? line('Other income', Number(sales.other_income), '+') : null}
         <div
           className={cn(

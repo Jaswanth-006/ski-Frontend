@@ -14,4 +14,5 @@ export const DeliveryLedgerRowKind = {
   sale: 'sale',
   repayment: 'repayment',
   charge: 'charge',
+  write_off: 'write_off',
 } as const;

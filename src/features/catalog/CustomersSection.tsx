@@ -12,13 +12,18 @@ import { StatusPill } from '@/components/app/StatusPill'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { inr } from '@/lib/format'
 import { CustomerDialog } from './CustomerDialog'
 
 const ALL = { active_only: false }
 
 /** The details worth seeing in the list. */
 const details = (c: CustomerOut) =>
-  [c.gstin ? `GSTIN ${c.gstin}` : null, c.gst_rate == null ? null : `GST ${Number(c.gst_rate)}%`]
+  [
+    c.phone,
+    c.credit_limit == null ? null : `Limit ₹${inr(Number(c.credit_limit))}`,
+    c.gstin ? `GSTIN ${c.gstin}` : null, c.gst_rate == null ? null : `GST ${Number(c.gst_rate)}%`,
+  ]
     .filter(Boolean)
     .join(' · ')
 

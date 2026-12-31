@@ -17,7 +17,7 @@ const ICON_BUTTON = cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'rela
 
 export function Topbar({ title, subtitle, actions, notificationCount = 0, onMenu }: TopbarProps) {
   return (
-    <header className="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-3 px-4 md:px-7 py-[18px] bg-white/80 backdrop-blur border-b border-line sticky top-0 z-10">
+    <header className="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-3 px-4 md:px-7 py-[18px] bg-white/80 backdrop-blur border-b border-line sticky top-0 z-10 print:hidden">
       <button type="button" className={cn(ICON_BUTTON, 'md:hidden')} aria-label="Open menu" onClick={onMenu}>
         <Menu size={18} />
       </button>

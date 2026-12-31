@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileCheck2,
   HandCoins,
+  Hourglass,
   Landmark,
   Layers,
   Scale,
@@ -60,6 +61,7 @@ const NAV: NavGroup[] = [
       { label: 'Debtors / Creditors', icon: HandCoins, to: '/people', roles: ALL },
       { label: 'Cheques', icon: Signature, to: '/cheques', roles: ALL },
       { label: 'Balance', icon: Scale, to: '/balance', roles: ALL },
+      { label: 'Dues', icon: Hourglass, to: '/dues', roles: ALL },
       { label: 'Cashier Box', icon: Banknote, to: '/cashier-box', roles: ALL },
     ],
   },
@@ -129,7 +131,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       ) : null}
       <aside
         className={cn(
-          'bg-sidebar text-[#C9D4EA] flex-col h-screen md:flex md:sticky md:top-0 md:w-auto md:z-auto',
+          'bg-sidebar text-[#C9D4EA] flex-col h-screen md:flex md:sticky md:top-0 md:w-auto md:z-auto print:hidden',
           open ? 'flex fixed inset-y-0 left-0 z-40 w-[264px]' : 'hidden',
         )}
       >

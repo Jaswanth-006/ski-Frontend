@@ -13,6 +13,7 @@ import type { SalesReportOutCostOfSales } from './salesReportOutCostOfSales';
 import type { SalesReportOutSalaries } from './salesReportOutSalaries';
 import type { SalesReportOutOtherIncome } from './salesReportOutOtherIncome';
 import type { SalesReportOutStockLosses } from './salesReportOutStockLosses';
+import type { SalesReportOutOtherCosts } from './salesReportOutOtherCosts';
 import type { SalesReportOutProfit } from './salesReportOutProfit';
 
 export interface SalesReportOut {
@@ -33,5 +34,6 @@ export interface SalesReportOut {
   salaries?: SalesReportOutSalaries;
   other_income?: SalesReportOutOtherIncome;
   stock_losses?: SalesReportOutStockLosses;
+  other_costs?: SalesReportOutOtherCosts;
   profit?: SalesReportOutProfit;
 }

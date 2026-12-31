@@ -3569,6 +3569,253 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/dues:
+    get:
+      tags:
+      - dues
+      summary: Get Dues
+      operationId: get_dues_v1_dues_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: as_of
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: As Of
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuesOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/dues/{party_kind}/{party_id}:
+    get:
+      tags:
+      - dues
+      summary: Get Statement
+      operationId: get_statement_v1_dues__party_kind___party_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: party_kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - customer
+          - delivery
+          type: string
+          title: Party Kind
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Party Id
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: Start
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: End
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DueStatementOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/dues/write-off:
+    post:
+      tags:
+      - dues
+      summary: Write Off Due
+      description: 'Owner only: a due that will never be paid becomes a bad debt.'
+      operationId: write_off_due_v1_dues_write_off_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteOffIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /v1/empties/owed:
+    get:
+      tags:
+      - dues
+      summary: List Empties Owed
+      operationId: list_empties_owed_v1_empties_owed_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: as_of
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: As Of
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmptiesOwed'
+                title: Response List Empties Owed V1 Empties Owed Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/empties:
+    get:
+      tags:
+      - dues
+      summary: List Empties Entries
+      operationId: list_empties_entries_v1_empties_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: Start
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: End
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmptiesOut'
+                title: Response List Empties Entries V1 Empties Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - dues
+      summary: Create Empties Entry
+      operationId: create_empties_entry_v1_empties_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptiesIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptiesOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/empties/{entry_id}/delete:
+    post:
+      tags:
+      - dues
+      summary: Delete Empties Entry
+      operationId: delete_empties_entry_v1_empties__entry_id__delete_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Entry Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/gst/setup:
     get:
       tags:
@@ -5741,6 +5988,19 @@ components:
           - type: string
           - type: 'null'
           title: Gst Rate
+        phone:
+          anyOf:
+          - type: string
+            pattern: ^[6-9]\d{9}$
+          - type: 'null'
+          title: Phone
+        credit_limit:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Credit Limit
       type: object
       required:
       - name
@@ -5767,6 +6027,16 @@ components:
           - type: string
           - type: 'null'
           title: Gst Rate
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        credit_limit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Credit Limit
       type: object
       required:
       - id
@@ -5800,6 +6070,19 @@ components:
           - type: string
           - type: 'null'
           title: Gst Rate
+        phone:
+          anyOf:
+          - type: string
+            pattern: ^[6-9]\d{9}$
+          - type: 'null'
+          title: Phone
+        credit_limit:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Credit Limit
       type: object
       title: CustomerUpdate
     CylinderMovementOut:
@@ -6355,6 +6638,9 @@ components:
         total_repaid:
           type: string
           title: Total Repaid
+        total_written_off:
+          type: string
+          title: Total Written Off
         total_balance:
           type: string
           title: Total Balance
@@ -6373,6 +6659,7 @@ components:
       - total_online
       - total_expenses
       - total_repaid
+      - total_written_off
       - total_balance
       title: DeliveryLedgerOut
     DeliveryLedgerRow:
@@ -6387,6 +6674,7 @@ components:
           - sale
           - repayment
           - charge
+          - write_off
           title: Kind
         invoice_no:
           anyOf:
@@ -6429,6 +6717,10 @@ components:
         repaid:
           type: string
           title: Repaid
+          default: '0'
+        written_off:
+          type: string
+          title: Written Off
           default: '0'
         balance:
           type: string
@@ -6693,6 +6985,362 @@ components:
       title: DepositReportRow
       description: 'One place money moved through in the range: cashier box, bank
         account, vendor, person.'
+    DueRow:
+      properties:
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - delivery
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        name:
+          type: string
+          title: Name
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        balance:
+          type: string
+          title: Balance
+        days_0_30:
+          type: string
+          title: Days 0 30
+        days_31_60:
+          type: string
+          title: Days 31 60
+        days_61_90:
+          type: string
+          title: Days 61 90
+        over_90:
+          type: string
+          title: Over 90
+        oldest:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Oldest
+        last_paid:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Last Paid
+        credit_limit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Credit Limit
+        empties:
+          type: integer
+          title: Empties
+      type: object
+      required:
+      - party_kind
+      - party_id
+      - name
+      - phone
+      - balance
+      - days_0_30
+      - days_31_60
+      - days_61_90
+      - over_90
+      - oldest
+      - last_paid
+      - credit_limit
+      - empties
+      title: DueRow
+      description: One party's due, split by how long it has been owed (repayments
+        clear the oldest).
+    DueStatementOut:
+      properties:
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - delivery
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        name:
+          type: string
+          title: Name
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        start:
+          type: string
+          format: date
+          title: Start
+        end:
+          type: string
+          format: date
+          title: End
+        opening:
+          type: string
+          title: Opening
+        opening_empties:
+          type: integer
+          title: Opening Empties
+        rows:
+          items:
+            $ref: '#/components/schemas/DueStatementRow'
+          type: array
+          title: Rows
+        billed:
+          type: string
+          title: Billed
+        received:
+          type: string
+          title: Received
+        closing:
+          type: string
+          title: Closing
+        closing_empties:
+          type: integer
+          title: Closing Empties
+      type: object
+      required:
+      - party_kind
+      - party_id
+      - name
+      - phone
+      - start
+      - end
+      - opening
+      - opening_empties
+      - rows
+      - billed
+      - received
+      - closing
+      - closing_empties
+      title: DueStatementOut
+    DueStatementRow:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        what:
+          type: string
+          title: What
+        billed:
+          type: string
+          title: Billed
+        received:
+          type: string
+          title: Received
+        balance:
+          type: string
+          title: Balance
+        cylinders:
+          type: integer
+          title: Cylinders
+        empties_back:
+          type: integer
+          title: Empties Back
+        empties_owed:
+          type: integer
+          title: Empties Owed
+      type: object
+      required:
+      - date
+      - what
+      - billed
+      - received
+      - balance
+      - cylinders
+      - empties_back
+      - empties_owed
+      title: DueStatementRow
+    DuesOut:
+      properties:
+        as_of:
+          type: string
+          format: date
+          title: As Of
+        rows:
+          items:
+            $ref: '#/components/schemas/DueRow'
+          type: array
+          title: Rows
+        balance:
+          type: string
+          title: Balance
+        over_90:
+          type: string
+          title: Over 90
+        empties:
+          type: integer
+          title: Empties
+      type: object
+      required:
+      - as_of
+      - rows
+      - balance
+      - over_90
+      - empties
+      title: DuesOut
+    EmptiesIn:
+      properties:
+        business_date:
+          type: string
+          format: date
+          title: Business Date
+        kind:
+          type: string
+          enum:
+          - returned
+          - kept
+          - opening
+          title: Kind
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - delivery
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        qty:
+          type: integer
+          maximum: 100000.0
+          minimum: 1.0
+          title: Qty
+        note:
+          anyOf:
+          - type: string
+            maxLength: 280
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - business_date
+      - kind
+      - party_kind
+      - party_id
+      - cylinder_type_id
+      - qty
+      title: EmptiesIn
+      description: 'returned: came back without a sale. kept: theirs to keep (a new
+        connection).
+
+        opening: already owed before the app.'
+    EmptiesOut:
+      properties:
+        business_date:
+          type: string
+          format: date
+          title: Business Date
+        kind:
+          type: string
+          enum:
+          - returned
+          - kept
+          - opening
+          title: Kind
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - delivery
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        qty:
+          type: integer
+          maximum: 100000.0
+          minimum: 1.0
+          title: Qty
+        note:
+          anyOf:
+          - type: string
+            maxLength: 280
+          - type: 'null'
+          title: Note
+        id:
+          type: string
+          format: uuid
+          title: Id
+        party_name:
+          type: string
+          title: Party Name
+        label:
+          type: string
+          title: Label
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - business_date
+      - kind
+      - party_kind
+      - party_id
+      - cylinder_type_id
+      - qty
+      - id
+      - party_name
+      - label
+      - created_at
+      title: EmptiesOut
+    EmptiesOwed:
+      properties:
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - delivery
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        name:
+          type: string
+          title: Name
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        label:
+          type: string
+          title: Label
+        owed:
+          type: integer
+          title: Owed
+      type: object
+      required:
+      - party_kind
+      - party_id
+      - name
+      - cylinder_type_id
+      - label
+      - owed
+      title: EmptiesOwed
     EodOut:
       properties:
         business_date:
@@ -8943,6 +9591,11 @@ components:
           - type: string
           - type: 'null'
           title: Stock Losses
+        other_costs:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Other Costs
         profit:
           anyOf:
           - type: string
@@ -10068,6 +10721,41 @@ components:
           title: Is Active
       type: object
       title: VendorUpdate
+    WriteOffIn:
+      properties:
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - delivery
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        amount:
+          anyOf:
+          - type: number
+            minimum: 0.01
+          - type: string
+          title: Amount
+        entry_date:
+          type: string
+          format: date
+          title: Entry Date
+        note:
+          type: string
+          maxLength: 280
+          minLength: 3
+          title: Note
+      type: object
+      required:
+      - party_kind
+      - party_id
+      - amount
+      - entry_date
+      - note
+      title: WriteOffIn
   securitySchemes:
     HTTPBearer:
       type: http

@@ -9,10 +9,14 @@ import type { CustomerUpdateName } from './customerUpdateName';
 import type { CustomerUpdateIsActive } from './customerUpdateIsActive';
 import type { CustomerUpdateGstin } from './customerUpdateGstin';
 import type { CustomerUpdateGstRate } from './customerUpdateGstRate';
+import type { CustomerUpdatePhone } from './customerUpdatePhone';
+import type { CustomerUpdateCreditLimit } from './customerUpdateCreditLimit';
 
 export interface CustomerUpdate {
   name?: CustomerUpdateName;
   is_active?: CustomerUpdateIsActive;
   gstin?: CustomerUpdateGstin;
   gst_rate?: CustomerUpdateGstRate;
+  phone?: CustomerUpdatePhone;
+  credit_limit?: CustomerUpdateCreditLimit;
 }

@@ -7,6 +7,8 @@
  */
 import type { CustomerOutGstin } from './customerOutGstin';
 import type { CustomerOutGstRate } from './customerOutGstRate';
+import type { CustomerOutPhone } from './customerOutPhone';
+import type { CustomerOutCreditLimit } from './customerOutCreditLimit';
 
 export interface CustomerOut {
   id: string;
@@ -14,4 +16,6 @@ export interface CustomerOut {
   is_active: boolean;
   gstin?: CustomerOutGstin;
   gst_rate?: CustomerOutGstRate;
+  phone?: CustomerOutPhone;
+  credit_limit?: CustomerOutCreditLimit;
 }
