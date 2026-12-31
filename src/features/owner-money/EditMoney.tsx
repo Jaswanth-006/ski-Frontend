@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { asResult, EditDialog, Field } from '@/features/corrections/shared'
 import { PaidFromSelect, pickedFor, usePaidFrom } from '@/features/expenses/PaidFromSelect'
-import { KINDS, kindOf } from './kinds'
+import { HOLDING_NAME, KINDS, kindOf } from './kinds'
+import { useHoldings } from './useHoldings'
 
-/** Correct a saved entry. Only kinds of the same sort are offered: staff stays with staff. */
+/** Correct a saved entry. Only kinds of the same sort are offered: staff stays with staff, a loan with loans. */
 export function EditMoney({ entry, staff, onClose }: { entry: MoneyMovementOut; staff: StaffOut[]; onClose: () => void }) {
   const queryClient = useQueryClient()
   const edit = useEditMoneyMovementV1MoneyMovementsMovementIdPut()
@@ -22,6 +23,10 @@ export function EditMoney({ entry, staff, onClose }: { entry: MoneyMovementOut; 
   const [note, setNote] = useState(entry.note ?? '')
   const paidFrom = usePaidFrom(method, picked)
   const isStaff = !!kindOf(entry.kind)?.isStaff
+  const holdingKind = kindOf(entry.kind)?.holding
+  const holdings = useHoldings(holdingKind)
+  const [holdingId, setHoldingId] = useState(entry.holding_id ?? '')
+  const [interest, setInterest] = useState(String(Number(entry.interest)))
 
   const save = async (reason: string) => {
     const res = await asResult(
@@ -35,6 +40,8 @@ export function EditMoney({ entry, staff, onClose }: { entry: MoneyMovementOut; 
           method,
           bank_account_id: kind === 'opening_cash' ? undefined : (paidFrom.accountId ?? undefined),
           staff_id: isStaff ? staffId : undefined,
+          holding_id: holdingKind ? holdingId : undefined,
+          interest: kind === 'loan_paid' ? Number(interest) : undefined,
           note: note || undefined,
           reason,
         },
@@ -51,7 +58,7 @@ export function EditMoney({ entry, staff, onClose }: { entry: MoneyMovementOut; 
       </Field>
       <Field label="What happened">
         <Select aria-label="Correct kind" value={kind} onChange={(e) => setKind(e.target.value as MoneyMovementCreateKind)}>
-          {KINDS.filter((k) => !!k.isStaff === isStaff).map((k) => (
+          {KINDS.filter((k) => !!k.isStaff === isStaff && k.holding === holdingKind).map((k) => (
             <option key={k.key} value={k.key}>{k.label}</option>
           ))}
         </Select>
@@ -63,6 +70,20 @@ export function EditMoney({ entry, staff, onClose }: { entry: MoneyMovementOut; 
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </Select>
+        </Field>
+      ) : null}
+      {holdingKind ? (
+        <Field label={HOLDING_NAME[holdingKind]}>
+          <Select aria-label="Correct name" value={holdingId} onChange={(e) => setHoldingId(e.target.value)}>
+            {holdings.map((h) => (
+              <option key={h.id} value={h.id}>{h.name}</option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      {kind === 'loan_paid' ? (
+        <Field label="Interest inside it ₹">
+          <Input type="number" min={0} aria-label="Correct interest" className="num" value={interest} onChange={(e) => setInterest(e.target.value)} />
         </Field>
       ) : null}
       <Field label={kind === 'salary' ? 'Full salary ₹' : 'Amount ₹'}>

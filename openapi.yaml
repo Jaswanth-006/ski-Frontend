@@ -3911,6 +3911,277 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/holdings:
+    get:
+      tags:
+      - holdings
+      summary: List Holdings
+      operationId: list_holdings_v1_holdings_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/HoldingOut'
+                type: array
+                title: Response List Holdings V1 Holdings Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - holdings
+      summary: Create Holding
+      operationId: create_holding_v1_holdings_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldingCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldingOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /v1/holdings/depreciation:
+    get:
+      tags:
+      - holdings
+      summary: Get Depreciation
+      operationId: get_depreciation_v1_holdings_depreciation_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: year
+        in: query
+        required: true
+        schema:
+          type: integer
+          maximum: 2099
+          minimum: 2001
+          description: The year the financial year starts in
+          title: Year
+        description: The year the financial year starts in
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepreciationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - holdings
+      summary: Save Depreciation
+      operationId: save_depreciation_v1_holdings_depreciation_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: year
+        in: query
+        required: true
+        schema:
+          type: integer
+          maximum: 2099
+          minimum: 2001
+          description: The year the financial year starts in
+          title: Year
+        description: The year the financial year starts in
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepreciationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/holdings/{holding_id}:
+    get:
+      tags:
+      - holdings
+      summary: Get Holding
+      operationId: get_holding_v1_holdings__holding_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: holding_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Holding Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldingDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - holdings
+      summary: Update Holding
+      operationId: update_holding_v1_holdings__holding_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: holding_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Holding Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldingUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldingOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/holdings/{holding_id}/financed:
+    post:
+      tags:
+      - holdings
+      summary: Buy On Loan
+      operationId: buy_on_loan_v1_holdings__holding_id__financed_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: holding_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Holding Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinancedIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldingOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/holdings/{holding_id}/close:
+    post:
+      tags:
+      - holdings
+      summary: Close Holding
+      operationId: close_holding_v1_holdings__holding_id__close_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: holding_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Holding Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldingOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/holding-moves/{move_id}/delete:
+    post:
+      tags:
+      - holdings
+      summary: Delete Holding Move
+      operationId: delete_holding_move_v1_holding_moves__move_id__delete_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: move_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Move Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/gst/setup:
     get:
       tags:
@@ -5969,6 +6240,16 @@ components:
       - reason
       - valid_until
       title: ChequeOut
+    CloseIn:
+      properties:
+        entry_date:
+          type: string
+          format: date
+          title: Entry Date
+      type: object
+      required:
+      - entry_date
+      title: CloseIn
     CollectionPoint:
       properties:
         business_date:
@@ -7239,6 +7520,77 @@ components:
       title: DepositReportRow
       description: 'One place money moved through in the range: cashier box, bank
         account, vendor, person.'
+    DepreciationOut:
+      properties:
+        start:
+          type: string
+          format: date
+          title: Start
+        end:
+          type: string
+          format: date
+          title: End
+        can_save:
+          type: boolean
+          title: Can Save
+        rows:
+          items:
+            $ref: '#/components/schemas/DepreciationRow'
+          type: array
+          title: Rows
+        total:
+          type: string
+          title: Total
+      type: object
+      required:
+      - start
+      - end
+      - can_save
+      - rows
+      - total
+      title: DepreciationOut
+    DepreciationRow:
+      properties:
+        holding_id:
+          type: string
+          format: uuid
+          title: Holding Id
+        name:
+          type: string
+          title: Name
+        rate:
+          type: string
+          title: Rate
+        opening:
+          type: string
+          title: Opening
+        added:
+          type: string
+          title: Added
+        added_late:
+          type: string
+          title: Added Late
+        sold:
+          type: string
+          title: Sold
+        amount:
+          type: string
+          title: Amount
+        saved:
+          type: boolean
+          title: Saved
+      type: object
+      required:
+      - holding_id
+      - name
+      - rate
+      - opening
+      - added
+      - added_late
+      - sold
+      - amount
+      - saved
+      title: DepreciationRow
     DueRow:
       properties:
         party_kind:
@@ -8008,6 +8360,29 @@ components:
       - total
       - count
       title: ExpenseReportRow
+    FinancedIn:
+      properties:
+        loan_id:
+          type: string
+          format: uuid
+          title: Loan Id
+        entry_date:
+          type: string
+          format: date
+          title: Entry Date
+        amount:
+          anyOf:
+          - type: number
+            minimum: 0.01
+          - type: string
+          title: Amount
+      type: object
+      required:
+      - loan_id
+      - entry_date
+      - amount
+      title: FinancedIn
+      description: Bought on a loan which the lender paid straight to the seller.
     GstApplied:
       properties:
         sales_changed:
@@ -8260,6 +8635,180 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    HoldingCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        depreciation_rate:
+          anyOf:
+          - type: number
+            maximum: 100.0
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Depreciation Rate
+        kind:
+          type: string
+          enum:
+          - asset
+          - loan
+          - deposit
+          title: Kind
+        opening_amount:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          title: Opening Amount
+          default: '0'
+      type: object
+      required:
+      - name
+      - kind
+      title: HoldingCreate
+    HoldingDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          enum:
+          - asset
+          - loan
+          - deposit
+          title: Kind
+        name:
+          type: string
+          title: Name
+        depreciation_rate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Depreciation Rate
+        balance:
+          type: string
+          title: Balance
+        closed_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Closed On
+        lines:
+          items:
+            $ref: '#/components/schemas/HoldingLine'
+          type: array
+          title: Lines
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - depreciation_rate
+      - balance
+      - closed_on
+      - lines
+      title: HoldingDetail
+    HoldingLine:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date
+        what:
+          type: string
+          title: What
+        change:
+          type: string
+          title: Change
+        balance:
+          type: string
+          title: Balance
+        interest:
+          type: string
+          title: Interest
+        with_money:
+          type: boolean
+          title: With Money
+      type: object
+      required:
+      - id
+      - date
+      - what
+      - change
+      - balance
+      - interest
+      - with_money
+      title: HoldingLine
+    HoldingOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          enum:
+          - asset
+          - loan
+          - deposit
+          title: Kind
+        name:
+          type: string
+          title: Name
+        depreciation_rate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Depreciation Rate
+        balance:
+          type: string
+          title: Balance
+        closed_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Closed On
+      type: object
+      required:
+      - id
+      - kind
+      - name
+      - depreciation_rate
+      - balance
+      - closed_on
+      title: HoldingOut
+    HoldingUpdate:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        depreciation_rate:
+          anyOf:
+          - type: number
+            maximum: 100.0
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Depreciation Rate
+      type: object
+      required:
+      - name
+      title: HoldingUpdate
     InventoryAdjust:
       properties:
         quantity:
@@ -8548,6 +9097,12 @@ components:
           - advance_back
           - salary
           - gst_paid
+          - asset_buy
+          - asset_sold
+          - loan_in
+          - loan_paid
+          - deposit_given
+          - deposit_back
           title: Kind
         amount:
           anyOf:
@@ -8581,6 +9136,19 @@ components:
             format: uuid
           - type: 'null'
           title: Staff Id
+        holding_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Holding Id
+        interest:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          title: Interest
+          default: '0'
         note:
           anyOf:
           - type: string
@@ -8610,6 +9178,12 @@ components:
           - advance_back
           - salary
           - gst_paid
+          - asset_buy
+          - asset_sold
+          - loan_in
+          - loan_paid
+          - deposit_given
+          - deposit_back
           title: Kind
         amount:
           anyOf:
@@ -8643,6 +9217,19 @@ components:
             format: uuid
           - type: 'null'
           title: Staff Id
+        holding_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Holding Id
+        interest:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          title: Interest
+          default: '0'
         note:
           anyOf:
           - type: string
@@ -8682,6 +9269,12 @@ components:
           - advance_back
           - salary
           - gst_paid
+          - asset_buy
+          - asset_sold
+          - loan_in
+          - loan_paid
+          - deposit_given
+          - deposit_back
           title: Kind
         amount:
           type: string
@@ -8709,6 +9302,20 @@ components:
           - type: string
           - type: 'null'
           title: Staff Name
+        holding_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Holding Id
+        holding_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Holding Name
+        interest:
+          type: string
+          title: Interest
         note:
           anyOf:
           - type: string
@@ -8729,6 +9336,9 @@ components:
       - bank_account_id
       - staff_id
       - staff_name
+      - holding_id
+      - holding_name
+      - interest
       - note
       - created_at
       title: MoneyMovementOut

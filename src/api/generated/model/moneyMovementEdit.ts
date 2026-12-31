@@ -11,6 +11,8 @@ import type { MoneyMovementEditAdvanceCut } from './moneyMovementEditAdvanceCut'
 import type { MoneyMovementEditMethod } from './moneyMovementEditMethod';
 import type { MoneyMovementEditBankAccountId } from './moneyMovementEditBankAccountId';
 import type { MoneyMovementEditStaffId } from './moneyMovementEditStaffId';
+import type { MoneyMovementEditHoldingId } from './moneyMovementEditHoldingId';
+import type { MoneyMovementEditInterest } from './moneyMovementEditInterest';
 import type { MoneyMovementEditNote } from './moneyMovementEditNote';
 
 export interface MoneyMovementEdit {
@@ -21,6 +23,8 @@ export interface MoneyMovementEdit {
   method?: MoneyMovementEditMethod;
   bank_account_id?: MoneyMovementEditBankAccountId;
   staff_id?: MoneyMovementEditStaffId;
+  holding_id?: MoneyMovementEditHoldingId;
+  interest?: MoneyMovementEditInterest;
   note?: MoneyMovementEditNote;
   /**
    * @minLength 3

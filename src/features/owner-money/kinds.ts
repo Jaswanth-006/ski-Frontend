@@ -1,4 +1,4 @@
-import type { MoneyMovementCreateKind, MoneyMovementOut } from '@/api/generated/model'
+import type { HoldingOut, MoneyMovementCreateKind, MoneyMovementOut } from '@/api/generated/model'
 
 interface Kind {
   key: MoneyMovementCreateKind
@@ -7,6 +7,8 @@ interface Kind {
   hint: string
   isIn: boolean
   isStaff?: boolean
+  /** The money is for one of these, picked by name. */
+  holding?: HoldingOut['kind']
 }
 
 export const KINDS: Kind[] = [
@@ -17,8 +19,20 @@ export const KINDS: Kind[] = [
   { key: 'advance_back', label: 'Advance paid back', hint: 'The person returned part of an advance.', isIn: true, isStaff: true },
   { key: 'other_income', label: 'Other income', hint: 'Bank interest, commission or incentives. It adds to profit.', isIn: true },
   { key: 'gst_paid', label: 'GST paid', hint: 'Tax paid to the government. It lowers the GST you owe. It is not an expense.', isIn: false },
+  { key: 'asset_buy', label: 'Bought a vehicle or equipment', hint: 'You still own what you paid for, so it is not an expense. Its value goes down every year.', isIn: false, holding: 'asset' },
+  { key: 'asset_sold', label: 'Sold a vehicle or equipment', hint: 'After this, close it on the vehicles page: the profit or loss is worked out there.', isIn: true, holding: 'asset' },
+  { key: 'loan_in', label: 'Loan received', hint: 'Money you must pay back. It is not income.', isIn: true, holding: 'loan' },
+  { key: 'loan_paid', label: 'Loan instalment paid', hint: 'Only the interest inside it is an expense. The rest lowers the loan.', isIn: false, holding: 'loan' },
+  { key: 'deposit_given', label: 'Deposit given', hint: 'Money kept with someone else, such as the gas company or a landlord. It is not an expense.', isIn: false, holding: 'deposit' },
+  { key: 'deposit_back', label: 'Deposit came back', hint: 'It is not income: it was your money.', isIn: true, holding: 'deposit' },
   { key: 'opening_cash', label: 'Starting cash in the box', hint: 'Once only: what was in the box on the day you began using the app.', isIn: true },
 ]
+
+export const HOLDING_NAME: Record<HoldingOut['kind'], string> = {
+  asset: 'Vehicle or equipment',
+  loan: 'Loan',
+  deposit: 'Deposit',
+}
 
 export const kindOf = (key: string): Kind | undefined => KINDS.find((k) => k.key === key)
 

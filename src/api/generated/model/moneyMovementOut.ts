@@ -9,6 +9,8 @@ import type { MoneyMovementOutKind } from './moneyMovementOutKind';
 import type { MoneyMovementOutBankAccountId } from './moneyMovementOutBankAccountId';
 import type { MoneyMovementOutStaffId } from './moneyMovementOutStaffId';
 import type { MoneyMovementOutStaffName } from './moneyMovementOutStaffName';
+import type { MoneyMovementOutHoldingId } from './moneyMovementOutHoldingId';
+import type { MoneyMovementOutHoldingName } from './moneyMovementOutHoldingName';
 import type { MoneyMovementOutNote } from './moneyMovementOutNote';
 
 export interface MoneyMovementOut {
@@ -21,6 +23,9 @@ export interface MoneyMovementOut {
   bank_account_id: MoneyMovementOutBankAccountId;
   staff_id: MoneyMovementOutStaffId;
   staff_name: MoneyMovementOutStaffName;
+  holding_id: MoneyMovementOutHoldingId;
+  holding_name: MoneyMovementOutHoldingName;
+  interest: string;
   note: MoneyMovementOutNote;
   created_at: string;
 }

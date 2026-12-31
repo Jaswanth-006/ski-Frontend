@@ -68,12 +68,18 @@ export function OwnerMoneyPage() {
                       <div className="text-ink">
                         {kindOf(m.kind)?.label ?? m.kind}
                         {m.staff_name ? ` · ${m.staff_name}` : ''}
+                        {m.holding_name ? ` · ${m.holding_name}` : ''}
                       </div>
                       <div className="text-[11.5px] text-muted">
                         {m.method === 'cash' ? 'Cash' : m.bank_account_id ? 'Bank' : 'UPI in the box'}
                         {Number(m.advance_cut) ? (
                           <>
                             {' '}· full salary <Money value={Number(m.amount)} exact />, <Money value={Number(m.advance_cut)} exact /> cut for advance
+                          </>
+                        ) : null}
+                        {Number(m.interest) ? (
+                          <>
+                            {' '}· <Money value={Number(m.interest)} exact /> of it is interest
                           </>
                         ) : null}
                         {m.note ? ` · ${m.note}` : ''}

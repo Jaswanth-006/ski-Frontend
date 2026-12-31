@@ -11,6 +11,8 @@ import type { MoneyMovementCreateAdvanceCut } from './moneyMovementCreateAdvance
 import type { MoneyMovementCreateMethod } from './moneyMovementCreateMethod';
 import type { MoneyMovementCreateBankAccountId } from './moneyMovementCreateBankAccountId';
 import type { MoneyMovementCreateStaffId } from './moneyMovementCreateStaffId';
+import type { MoneyMovementCreateHoldingId } from './moneyMovementCreateHoldingId';
+import type { MoneyMovementCreateInterest } from './moneyMovementCreateInterest';
 import type { MoneyMovementCreateNote } from './moneyMovementCreateNote';
 
 export interface MoneyMovementCreate {
@@ -21,5 +23,7 @@ export interface MoneyMovementCreate {
   method?: MoneyMovementCreateMethod;
   bank_account_id?: MoneyMovementCreateBankAccountId;
   staff_id?: MoneyMovementCreateStaffId;
+  holding_id?: MoneyMovementCreateHoldingId;
+  interest?: MoneyMovementCreateInterest;
   note?: MoneyMovementCreateNote;
 }

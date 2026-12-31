@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useCreateMoneyMovementV1MoneyMovementsPost } from '@/api/generated/money/money'
 import type { MoneyMovementCreateKind, StaffOut } from '@/api/generated/model'
 import { Money } from '@/components/app/Money'
@@ -12,14 +13,19 @@ import { PaidFromSelect, usePaidFrom } from '@/features/expenses/PaidFromSelect'
 import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 import { useSaveKey } from '@/lib/saveKey'
-import { KINDS, kindOf } from './kinds'
+import { HOLDING_NAME, KINDS, kindOf } from './kinds'
+import { useHoldings } from './useHoldings'
 
 const LABEL = 'mb-1 block text-[12.5px] text-muted'
 
 export function MoneyForm({ staff }: { staff: StaffOut[] }) {
   const queryClient = useQueryClient()
   const [date, setDate] = useState(todayISO())
-  const [kind, setKind] = useState<MoneyMovementCreateKind>('owner_out')
+  // The vehicles page opens this form with the kind and the name already picked.
+  const [search] = useSearchParams()
+  const [kind, setKind] = useState((kindOf(search.get('kind') ?? '')?.key ?? 'owner_out') as MoneyMovementCreateKind)
+  const [holdingId, setHoldingId] = useState(search.get('holding') ?? '')
+  const [interest, setInterest] = useState('')
   const [staffId, setStaffId] = useState('')
   const [amount, setAmount] = useState('')
   const [cut, setCut] = useState('')
@@ -32,6 +38,7 @@ export function MoneyForm({ staff }: { staff: StaffOut[] }) {
   const create = useCreateMoneyMovementV1MoneyMovementsPost({ request: saveKey.request })
 
   const chosen = kindOf(kind)
+  const holdings = useHoldings(chosen?.holding)
   const person = staff.find((s) => s.id === staffId)
   const advanceCut = kind === 'salary' ? Number(cut) : 0
 
@@ -47,6 +54,8 @@ export function MoneyForm({ staff }: { staff: StaffOut[] }) {
     setError(null)
     if (!(Number(amount) > 0)) return setError('Enter an amount above zero.')
     if (chosen?.isStaff && !staffId) return setError('Pick the staff member. Add them in the list below first.')
+    if (chosen?.holding && !holdings.some((h) => h.id === holdingId)) return setError('Pick which one it is for.')
+    if (kind === 'loan_paid' && Number(interest) > Number(amount)) return setError('The interest can not be more than the instalment.')
     if (advanceCut > Number(amount)) return setError('The advance cut can not be more than the salary.')
     let res
     try {
@@ -59,6 +68,8 @@ export function MoneyForm({ staff }: { staff: StaffOut[] }) {
           method,
           bank_account_id: kind === 'opening_cash' ? undefined : (paidFrom.accountId ?? undefined),
           staff_id: chosen?.isStaff ? staffId : undefined,
+          holding_id: chosen?.holding ? holdingId : undefined,
+          interest: kind === 'loan_paid' ? Number(interest) : undefined,
           note: note || undefined,
         },
       })
@@ -69,6 +80,7 @@ export function MoneyForm({ staff }: { staff: StaffOut[] }) {
     saveKey.renew()
     setAmount('')
     setCut('')
+    setInterest('')
     setNote('')
     await queryClient.invalidateQueries()
   }
@@ -110,10 +122,27 @@ export function MoneyForm({ staff }: { staff: StaffOut[] }) {
             </Select>
           </div>
         ) : null}
+        {chosen?.holding ? (
+          <div className="min-w-[180px]">
+            <label htmlFor="m-holding" className={LABEL}>{HOLDING_NAME[chosen.holding]}</label>
+            <Select id="m-holding" className="h-9" value={holdingId} onChange={(e) => setHoldingId(e.target.value)}>
+              <option value="">Select…</option>
+              {holdings.map((h) => (
+                <option key={h.id} value={h.id}>{h.name}</option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
         <div>
           <label htmlFor="m-amount" className={LABEL}>{kind === 'salary' ? 'Full salary ₹' : 'Amount ₹'}</label>
           <Input id="m-amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="num h-9 w-[130px] text-right" />
         </div>
+        {kind === 'loan_paid' ? (
+          <div>
+            <label htmlFor="m-interest" className={LABEL}>Interest inside it ₹</label>
+            <Input id="m-interest" type="number" min={0} value={interest} onChange={(e) => setInterest(e.target.value)} className="num h-9 w-[130px] text-right" />
+          </div>
+        ) : null}
         {kind === 'salary' && Number(person?.advance_balance ?? 0) > 0 ? (
           <div>
             <label htmlFor="m-cut" className={LABEL}>Cut for advance ₹</label>
@@ -142,6 +171,12 @@ export function MoneyForm({ staff }: { staff: StaffOut[] }) {
           Save
         </Button>
       </div>
+      {chosen?.holding && !holdings.length ? (
+        <p className="px-[18px] pb-[18px] text-[12.5px] text-muted">
+          Add it first on the{' '}
+          <Link to="/holdings" className="font-semibold text-navy hover:text-orange">Vehicles &amp; Loans</Link> page.
+        </p>
+      ) : null}
       {person && chosen?.isStaff ? (
         <p className="px-[18px] pb-[18px] text-[12.5px] text-muted">
           {person.name} owes <Money value={Number(person.advance_balance)} exact className="font-semibold text-ink" /> of advances.

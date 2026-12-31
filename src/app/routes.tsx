@@ -16,6 +16,7 @@ import { DaySheetPage } from '@/features/day-sheet/DaySheetPage'
 import { DepositsPage } from '@/features/deposits/DepositsPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { DuesPage } from '@/features/dues/DuesPage'
+import { HoldingsPage } from '@/features/holdings/HoldingsPage'
 import { GstPage } from '@/features/gst/GstPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MonthSheetPage } from '@/features/month-sheet/MonthSheetPage'
@@ -163,6 +164,14 @@ export function AppRoutes() {
         element={
           <RoleGuard allow={OWNER_ONLY}>
             <OwnerMoneyPage />
+          </RoleGuard>
+        }
+      />
+      <Route
+        path="/holdings"
+        element={
+          <RoleGuard allow={OWNER_ONLY}>
+            <HoldingsPage />
           </RoleGuard>
         }
       />

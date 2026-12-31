@@ -19,4 +19,10 @@ export const MoneyMovementCreateKind = {
   advance_back: 'advance_back',
   salary: 'salary',
   gst_paid: 'gst_paid',
+  asset_buy: 'asset_buy',
+  asset_sold: 'asset_sold',
+  loan_in: 'loan_in',
+  loan_paid: 'loan_paid',
+  deposit_given: 'deposit_given',
+  deposit_back: 'deposit_back',
 } as const;
