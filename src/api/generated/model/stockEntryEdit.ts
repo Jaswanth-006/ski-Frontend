@@ -9,6 +9,7 @@ import type { StockEntryEditInvoiceNo } from './stockEntryEditInvoiceNo';
 import type { StockEntryLine } from './stockEntryLine';
 import type { StockEntryEditPurchaseAmount } from './stockEntryEditPurchaseAmount';
 import type { StockEntryEditPurchaseVendorId } from './stockEntryEditPurchaseVendorId';
+import type { StockEntryEditPurchaseGstAmount } from './stockEntryEditPurchaseGstAmount';
 
 export interface StockEntryEdit {
   /**
@@ -22,4 +23,5 @@ export interface StockEntryEdit {
   lines: StockEntryLine[];
   purchase_amount?: StockEntryEditPurchaseAmount;
   purchase_vendor_id?: StockEntryEditPurchaseVendorId;
+  purchase_gst_amount?: StockEntryEditPurchaseGstAmount;
 }

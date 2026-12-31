@@ -3569,6 +3569,167 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/gst/setup:
+    get:
+      tags:
+      - gst
+      summary: Get Gst Setup
+      operationId: get_gst_setup_v1_gst_setup_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GstSetupOut'
+      security:
+      - HTTPBearer: []
+  /v1/gst/settings:
+    put:
+      tags:
+      - gst
+      summary: Save Gst Settings
+      description: Saving also applies the setup again to sales on open days.
+      operationId: save_gst_settings_v1_gst_settings_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GstSettings'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GstApplied'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /v1/gst/rates:
+    put:
+      tags:
+      - gst
+      summary: Save Gst Rate
+      operationId: save_gst_rate_v1_gst_rates_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GstRateIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GstApplied'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /v1/gst/rates/{rate_id}:
+    delete:
+      tags:
+      - gst
+      summary: Delete Gst Rate
+      operationId: delete_gst_rate_v1_gst_rates__rate_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: rate_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Rate Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GstApplied'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/gst/report:
+    get:
+      tags:
+      - gst
+      summary: Get Gst Report
+      operationId: get_gst_report_v1_gst_report_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^20\d{2}-(0[1-9]|1[0-2])$
+          examples:
+          - 2026-12
+          title: Month
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GstReportOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/gst/gstr1:
+    get:
+      tags:
+      - gst
+      summary: Get Gstr1
+      operationId: get_gstr1_v1_gst_gstr1_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^20\d{2}-(0[1-9]|1[0-2])$
+          examples:
+          - 2026-12
+          title: Month
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gstr1Out'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/alerts:
     get:
       tags:
@@ -4164,6 +4325,13 @@ components:
           type: string
           format: uuid
           title: Vendor Id
+        gst_amount:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          title: Gst Amount
+          default: '0'
       type: object
       required:
       - amount
@@ -5560,6 +5728,19 @@ components:
           maxLength: 120
           minLength: 1
           title: Name
+        gstin:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gstin
+        gst_rate:
+          anyOf:
+          - type: number
+            maximum: 40.0
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Gst Rate
       type: object
       required:
       - name
@@ -5576,6 +5757,16 @@ components:
         is_active:
           type: boolean
           title: Is Active
+        gstin:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gstin
+        gst_rate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gst Rate
       type: object
       required:
       - id
@@ -5596,6 +5787,19 @@ components:
           - type: boolean
           - type: 'null'
           title: Is Active
+        gstin:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gstin
+        gst_rate:
+          anyOf:
+          - type: number
+            maximum: 40.0
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Gst Rate
       type: object
       title: CustomerUpdate
     CylinderMovementOut:
@@ -6902,6 +7106,249 @@ components:
       - total
       - count
       title: ExpenseReportRow
+    GstApplied:
+      properties:
+        sales_changed:
+          type: integer
+          title: Sales Changed
+        sales_on_closed_days:
+          type: integer
+          title: Sales On Closed Days
+        closed_days:
+          items:
+            type: string
+            format: date
+          type: array
+          title: Closed Days
+      type: object
+      required:
+      - sales_changed
+      - sales_on_closed_days
+      - closed_days
+      title: GstApplied
+      description: What a change of setup did to sales already recorded.
+    GstRateIn:
+      properties:
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        rate:
+          anyOf:
+          - type: number
+            maximum: 40.0
+            minimum: 0.0
+          - type: string
+          title: Rate
+        hsn:
+          type: string
+          pattern: ^(\d{4}|\d{6}|\d{8})$
+          title: Hsn
+        effective_date:
+          type: string
+          format: date
+          title: Effective Date
+      type: object
+      required:
+      - cylinder_type_id
+      - rate
+      - hsn
+      - effective_date
+      title: GstRateIn
+    GstRateOut:
+      properties:
+        cylinder_type_id:
+          type: string
+          format: uuid
+          title: Cylinder Type Id
+        rate:
+          type: string
+          title: Rate
+        hsn:
+          type: string
+          pattern: ^(\d{4}|\d{6}|\d{8})$
+          title: Hsn
+        effective_date:
+          type: string
+          format: date
+          title: Effective Date
+        id:
+          type: string
+          format: uuid
+          title: Id
+        label:
+          type: string
+          title: Label
+      type: object
+      required:
+      - cylinder_type_id
+      - rate
+      - hsn
+      - effective_date
+      - id
+      - label
+      title: GstRateOut
+    GstReportOut:
+      properties:
+        month:
+          type: string
+          title: Month
+        started:
+          type: boolean
+          title: Started
+        rows:
+          items:
+            $ref: '#/components/schemas/GstRow'
+          type: array
+          title: Rows
+        taxable:
+          type: string
+          title: Taxable
+        cgst:
+          type: string
+          title: Cgst
+        sgst:
+          type: string
+          title: Sgst
+        total:
+          type: string
+          title: Total
+        opening:
+          type: string
+          title: Opening
+        tax_on_sales:
+          type: string
+          title: Tax On Sales
+        credit:
+          type: string
+          title: Credit
+        paid:
+          type: string
+          title: Paid
+        closing:
+          type: string
+          title: Closing
+        paid_later:
+          type: string
+          title: Paid Later
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - month
+      - started
+      - rows
+      - taxable
+      - cgst
+      - sgst
+      - total
+      - opening
+      - tax_on_sales
+      - credit
+      - paid
+      - closing
+      - paid_later
+      - warnings
+      title: GstReportOut
+    GstRow:
+      properties:
+        registered:
+          type: boolean
+          title: Registered
+        rate:
+          type: string
+          title: Rate
+        hsn:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Hsn
+        quantity:
+          type: integer
+          title: Quantity
+        taxable:
+          type: string
+          title: Taxable
+        cgst:
+          type: string
+          title: Cgst
+        sgst:
+          type: string
+          title: Sgst
+        total:
+          type: string
+          title: Total
+      type: object
+      required:
+      - registered
+      - rate
+      - hsn
+      - quantity
+      - taxable
+      - cgst
+      - sgst
+      - total
+      title: GstRow
+      description: Sales of one kind of buyer at one rate.
+    GstSettings:
+      properties:
+        legal_name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Legal Name
+        gstin:
+          type: string
+          title: Gstin
+        start_date:
+          type: string
+          format: date
+          title: Start Date
+      type: object
+      required:
+      - legal_name
+      - gstin
+      - start_date
+      title: GstSettings
+    GstSetupOut:
+      properties:
+        settings:
+          anyOf:
+          - $ref: '#/components/schemas/GstSettings'
+          - type: 'null'
+        rates:
+          items:
+            $ref: '#/components/schemas/GstRateOut'
+          type: array
+          title: Rates
+      type: object
+      required:
+      - settings
+      - rates
+      title: GstSetupOut
+    Gstr1Out:
+      properties:
+        file_name:
+          type: string
+          title: File Name
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - file_name
+      - data
+      - warnings
+      title: Gstr1Out
     HTTPValidationError:
       properties:
         detail:
@@ -7198,6 +7645,7 @@ components:
           - advance
           - advance_back
           - salary
+          - gst_paid
           title: Kind
         amount:
           anyOf:
@@ -7259,6 +7707,7 @@ components:
           - advance
           - advance_back
           - salary
+          - gst_paid
           title: Kind
         amount:
           anyOf:
@@ -7330,6 +7779,7 @@ components:
           - advance
           - advance_back
           - salary
+          - gst_paid
           title: Kind
         amount:
           type: string
@@ -7930,6 +8380,10 @@ components:
         amount:
           type: string
           title: Amount
+        gst_amount:
+          type: string
+          title: Gst Amount
+          default: '0'
         missing_amount:
           type: integer
           title: Missing Amount
@@ -7972,6 +8426,10 @@ components:
           - type: string
           - type: 'null'
           title: Amount
+        gst_amount:
+          type: string
+          title: Gst Amount
+          default: '0'
         vendor_name:
           anyOf:
           - type: string
@@ -8269,6 +8727,16 @@ components:
         line_total:
           type: string
           title: Line Total
+        gst_rate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gst Rate
+        gst_amount:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gst Amount
       type: object
       required:
       - cylinder_type_id
@@ -8450,6 +8918,11 @@ components:
           - type: string
           - type: 'null'
           title: Expenses
+        gst:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gst
         cost_of_sales:
           anyOf:
           - type: string
@@ -8756,6 +9229,13 @@ components:
             format: uuid
           - type: 'null'
           title: Purchase Vendor Id
+        purchase_gst_amount:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Purchase Gst Amount
       type: object
       required:
       - reason
@@ -8876,6 +9356,11 @@ components:
           - type: string
           - type: 'null'
           title: Payment Label
+        purchase_gst_amount:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Purchase Gst Amount
         purchase_vendor_id:
           anyOf:
           - type: string

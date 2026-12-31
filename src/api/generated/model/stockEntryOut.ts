@@ -10,6 +10,7 @@ import type { StockEntryOutInvoiceNo } from './stockEntryOutInvoiceNo';
 import type { StockEntryLineOut } from './stockEntryLineOut';
 import type { StockEntryOutPaymentAmount } from './stockEntryOutPaymentAmount';
 import type { StockEntryOutPaymentLabel } from './stockEntryOutPaymentLabel';
+import type { StockEntryOutPurchaseGstAmount } from './stockEntryOutPurchaseGstAmount';
 import type { StockEntryOutPurchaseVendorId } from './stockEntryOutPurchaseVendorId';
 import type { StockEntryOutCreatedByName } from './stockEntryOutCreatedByName';
 
@@ -21,6 +22,7 @@ export interface StockEntryOut {
   lines: StockEntryLineOut[];
   payment_amount?: StockEntryOutPaymentAmount;
   payment_label?: StockEntryOutPaymentLabel;
+  purchase_gst_amount?: StockEntryOutPurchaseGstAmount;
   purchase_vendor_id?: StockEntryOutPurchaseVendorId;
   created_at: string;
   created_by_name: StockEntryOutCreatedByName;

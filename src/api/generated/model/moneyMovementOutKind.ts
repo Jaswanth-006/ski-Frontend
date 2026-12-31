@@ -18,4 +18,5 @@ export const MoneyMovementOutKind = {
   advance: 'advance',
   advance_back: 'advance_back',
   salary: 'salary',
+  gst_paid: 'gst_paid',
 } as const;

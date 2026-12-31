@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Ac4PurchaseAmount } from './ac4PurchaseAmount';
+import type { Ac4PurchaseGstAmount } from './ac4PurchaseGstAmount';
 
 /**
  * What this delivery cost, taken out of the money already deposited with the vendor.
@@ -13,4 +14,5 @@ import type { Ac4PurchaseAmount } from './ac4PurchaseAmount';
 export interface Ac4Purchase {
   amount: Ac4PurchaseAmount;
   vendor_id: string;
+  gst_amount?: Ac4PurchaseGstAmount;
 }

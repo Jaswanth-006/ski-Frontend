@@ -263,6 +263,8 @@ function PurchaseEdit({
   // The purchase amount (taken from a vendor's balance); older entries had a payment instead.
   const initialCost = entry.purchase_vendor_id ? String(Number(entry.payment_amount ?? 0)) : ''
   const [cost, setCost] = useState(initialCost)
+  const initialGst = String(Number(entry.purchase_gst_amount ?? 0))
+  const [gst, setGst] = useState(initialGst)
   const vendorsQuery = useListVendorsV1VendorsGet({ active: 'true' }, { query: { enabled: entry.kind === 'ac4' } })
   const vendors: VendorOut[] = vendorsQuery.data?.status === 200 ? vendorsQuery.data.data : []
   const [vendorPick, setVendorPick] = useState('')
@@ -291,7 +293,7 @@ function PurchaseEdit({
           .filter((l) => l.qty > 0)
         if (lines.length === 0)
           return { status: 400, data: { detail: 'Every line is 0 — use Delete instead.' } }
-        const costChanged = entry.kind === 'ac4' && cost.trim() !== initialCost
+        const costChanged = entry.kind === 'ac4' && (cost.trim() !== initialCost || (Number(gst) || 0) !== Number(initialGst))
         const res = await asResult(
           editStockEntryV1StockEntriesEntryIdPut(entry.entry_id, {
             reason,
@@ -299,7 +301,11 @@ function PurchaseEdit({
             invoice_no: entry.kind === 'ac4' ? invoice.trim() || null : null,
             lines,
             ...(costChanged
-              ? { purchase_amount: Number(cost) || 0, purchase_vendor_id: vendorId || null }
+              ? {
+                  purchase_amount: Number(cost) || 0,
+                  purchase_gst_amount: Number(gst) || 0,
+                  purchase_vendor_id: vendorId || null,
+                }
               : {}),
           } as never),
         )
@@ -318,7 +324,7 @@ function PurchaseEdit({
         ) : null}
       </div>
       {entry.kind === 'ac4' ? (
-        <div className="grid grid-cols-[140px_1fr] gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Purchase amount ₹">
             <Input
               type="number"
@@ -329,16 +335,28 @@ function PurchaseEdit({
               onChange={(e) => setCost(e.target.value)}
             />
           </Field>
-          <Field label="Taken from the money with">
-            <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
-              {vendors.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
-                </option>
-              ))}
-            </Select>
+          <Field label="GST in it ₹">
+            <Input
+              type="number"
+              min={0}
+              className="num text-right"
+              aria-label="Correct GST in the purchase"
+              value={gst}
+              onChange={(e) => setGst(e.target.value)}
+            />
           </Field>
         </div>
+      ) : null}
+      {entry.kind === 'ac4' ? (
+        <Field label="Taken from the money with">
+          <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
+              </option>
+            ))}
+          </Select>
+        </Field>
       ) : null}
       {entry.lines.map((l, i) => (
         <div key={i} className="grid grid-cols-[1fr_90px] gap-2 items-end">

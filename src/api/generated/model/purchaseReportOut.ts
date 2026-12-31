@@ -14,5 +14,6 @@ export interface PurchaseReportOut {
   cylinders: number;
   accessories: number;
   amount: string;
+  gst_amount?: string;
   missing_amount: number;
 }

@@ -5,6 +5,8 @@
  * System of record for an LPG distributorship. See 01-BACKEND-PRD.
  * OpenAPI spec version: 0.1.0
  */
+import type { CustomerCreateGstin } from './customerCreateGstin';
+import type { CustomerCreateGstRate } from './customerCreateGstRate';
 
 export interface CustomerCreate {
   /**
@@ -12,4 +14,6 @@ export interface CustomerCreate {
    * @maxLength 120
    */
   name: string;
+  gstin?: CustomerCreateGstin;
+  gst_rate?: CustomerCreateGstRate;
 }

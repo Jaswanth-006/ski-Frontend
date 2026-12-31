@@ -15,6 +15,7 @@ import { CorrectionsPage } from '@/features/corrections/CorrectionsPage'
 import { DaySheetPage } from '@/features/day-sheet/DaySheetPage'
 import { DepositsPage } from '@/features/deposits/DepositsPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
+import { GstPage } from '@/features/gst/GstPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MonthSheetPage } from '@/features/month-sheet/MonthSheetPage'
 import { PeoplePage } from '@/features/people/PeoplePage'
@@ -153,6 +154,14 @@ export function AppRoutes() {
         element={
           <RoleGuard allow={OWNER_ONLY}>
             <OwnerMoneyPage />
+          </RoleGuard>
+        }
+      />
+      <Route
+        path="/gst"
+        element={
+          <RoleGuard allow={OWNER_ONLY}>
+            <GstPage />
           </RoleGuard>
         }
       />

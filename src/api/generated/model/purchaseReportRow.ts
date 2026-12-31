@@ -21,6 +21,7 @@ export interface PurchaseReportRow {
   cylinders: number;
   accessories: number;
   amount: PurchaseReportRowAmount;
+  gst_amount?: string;
   vendor_name: PurchaseReportRowVendorName;
   entered_by: PurchaseReportRowEnteredBy;
 }
