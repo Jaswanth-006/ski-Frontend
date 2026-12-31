@@ -24,6 +24,8 @@ import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/date'
 import { useSaveKey } from '@/lib/saveKey'
+import { ItemCostNote } from './ItemCostNote'
+import { itemCostProblem } from './itemCost'
 
 const today = todayISO
 const num = (v: string | undefined) => Number(v) || 0
@@ -45,6 +47,8 @@ interface Line {
   product: Product
   qty: number
   note: string
+  /** ac4: this item's amount on the bill, before GST; blank when not split. */
+  cost: string
 }
 
 export function PurchasePage() {
@@ -152,6 +156,9 @@ export function PurchasePage() {
       : num(payGst) >= num(payAmount) ? 'The GST must be less than the purchase amount' : null
 
   const recordAc4 = async (lines: Line[]) => {
+    const problem = itemCostProblem(lines)
+    if (problem) return problem
+    const costOf = (l: Line) => (l.cost.trim() === '' ? undefined : Number(l.cost))
     const res = await ac4Mutation.mutateAsync({
       data: {
         invoice_no: invoice.trim(),
@@ -159,10 +166,10 @@ export function PurchasePage() {
         purchase: paying ? { amount: num(payAmount), gst_amount: num(payGst), vendor_id: vendorId } : undefined,
         cylinders: lines
           .filter((l) => l.product.cylinderTypeId)
-          .map((l) => ({ cylinder_type_id: l.product.cylinderTypeId!, qty: l.qty })),
+          .map((l) => ({ cylinder_type_id: l.product.cylinderTypeId!, qty: l.qty, cost: costOf(l) })),
         accessories: lines
           .filter((l) => l.product.accessoryId)
-          .map((l) => ({ accessory_id: l.product.accessoryId!, qty: l.qty })),
+          .map((l) => ({ accessory_id: l.product.accessoryId!, qty: l.qty, cost: costOf(l) })),
       },
     })
     if (res.status !== 201) return errorOf(res.data)
@@ -231,6 +238,7 @@ export function PurchasePage() {
         icon={PackagePlus}
         action="Record ac4"
         products={ac4Products}
+        renderCosts={(lines) => <ItemCostNote lines={lines} amount={num(payAmount)} gst={num(payGst)} />}
         pending={ac4Mutation.isPending}
         onRecord={recordAc4}
         blocked={invoice.trim() ? payBlocked : 'Enter the IOC invoice number first'}
@@ -299,6 +307,7 @@ function EntryCard({
   action,
   products,
   withNote = false,
+  renderCosts,
   pending,
   onRecord,
   blocked = null,
@@ -312,6 +321,8 @@ function EntryCard({
   action: string
   products: Product[]
   withNote?: boolean
+  /** Given for ac4: each line then takes its amount on the bill, and this is shown under them. */
+  renderCosts?: (lines: Line[]) => ReactNode
   pending: boolean
   onRecord: (lines: Line[]) => Promise<string | null>
   /** Why Record can't run yet (e.g. the invoice is missing), or null. */
@@ -336,7 +347,7 @@ function EntryCard({
     setLines((ls) => {
       // Same product (and same reason) adds up instead of making a duplicate line.
       const i = ls.findIndex((l) => l.product.id === selected.id && l.note === trimmed)
-      if (i === -1) return [...ls, { product: selected, qty: num(qty), note: trimmed }]
+      if (i === -1) return [...ls, { product: selected, qty: num(qty), note: trimmed, cost: '' }]
       return ls.map((l, j) => (j === i ? { ...l, qty: l.qty + num(qty) } : l))
     })
     setProductId('')
@@ -431,6 +442,17 @@ function EntryCard({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="num font-display font-bold text-ink">{l.qty}</span>
+                  {renderCosts ? (
+                    <Input
+                      type="number"
+                      min={0}
+                      className="h-8 w-[130px] num text-right"
+                      placeholder="Bill ₹, no GST"
+                      aria-label={`Bill amount of ${l.product.label} before GST`}
+                      value={l.cost}
+                      onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, cost: e.target.value } : x)))}
+                    />
+                  ) : null}
                   <Button
                     variant="ghost"
                     className="h-8 px-2"
@@ -445,6 +467,7 @@ function EntryCard({
           </div>
         )}
 
+        {lines.length > 0 ? renderCosts?.(lines) : null}
         {beforeRecord}
 
         <div className="flex items-center justify-between gap-3">

@@ -117,13 +117,18 @@ describe('PurchasePage', () => {
     expect(
       screen.getByText('IOC balance ₹20,000 − ₹12,000 = ₹8,000 left after this purchase.'),
     ).toBeInTheDocument()
+    // Each item's own amount on the bill, checked against the total.
+    fireEvent.change(screen.getByLabelText('Bill amount of 14.2 kg Domestic before GST'), { target: { value: '11000' } })
+    expect(screen.getByText(/does not match/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('GST in the purchase amount'), { target: { value: '1000' } })
+    expect(screen.queryByText(/does not match/)).not.toBeInTheDocument()
     fireEvent.click(record)
 
     await waitFor(() =>
       expect(posted[0]).toMatchObject({
         invoice_no: 'IOC-222',
-        cylinders: [{ cylinder_type_id: 't14', qty: 20 }],
-        purchase: { amount: 12000, vendor_id: 'v1' },
+        cylinders: [{ cylinder_type_id: 't14', qty: 20, cost: 11000 }],
+        purchase: { amount: 12000, gst_amount: 1000, vendor_id: 'v1' },
       }),
     )
     expect(await screen.findByText(/Recorded. ₹12,000 taken from IOC — ₹8,000 left./)).toBeInTheDocument()

@@ -4906,6 +4906,13 @@ components:
           type: integer
           minimum: 1.0
           title: Qty
+        cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Cost
       type: object
       required:
       - accessory_id
@@ -4921,6 +4928,13 @@ components:
           type: integer
           minimum: 1.0
           title: Qty
+        cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Cost
       type: object
       required:
       - cylinder_type_id
@@ -10791,6 +10805,13 @@ components:
             maxLength: 200
           - type: 'null'
           title: Note
+        cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          - type: 'null'
+          title: Cost
       type: object
       required:
       - qty
@@ -10827,6 +10848,11 @@ components:
             maxLength: 200
           - type: 'null'
           title: Note
+        cost:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cost
         label:
           type: string
           title: Label
@@ -11515,7 +11541,6 @@ components:
         opening_balance:
           anyOf:
           - type: number
-            minimum: 0.0
           - type: string
           title: Opening Balance
           default: '0'
@@ -11572,10 +11597,8 @@ components:
           title: Name
         opening_balance:
           anyOf:
-          - anyOf:
-            - type: number
-            - type: string
-            ge: 0
+          - type: number
+          - type: string
           - type: 'null'
           title: Opening Balance
         is_active:

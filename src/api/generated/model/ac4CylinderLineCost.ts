@@ -6,4 +6,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type VendorUpdateOpeningBalanceAnyOf = number | string;
+export type Ac4CylinderLineCost = number | string | null;

@@ -9,6 +9,7 @@ import type { StockEntryLineOutCylinderTypeId } from './stockEntryLineOutCylinde
 import type { StockEntryLineOutAccessoryId } from './stockEntryLineOutAccessoryId';
 import type { StockEntryLineOutCondition } from './stockEntryLineOutCondition';
 import type { StockEntryLineOutNote } from './stockEntryLineOutNote';
+import type { StockEntryLineOutCost } from './stockEntryLineOutCost';
 
 export interface StockEntryLineOut {
   cylinder_type_id?: StockEntryLineOutCylinderTypeId;
@@ -17,5 +18,6 @@ export interface StockEntryLineOut {
   /** @minimum 1 */
   qty: number;
   note?: StockEntryLineOutNote;
+  cost?: StockEntryLineOutCost;
   label: string;
 }

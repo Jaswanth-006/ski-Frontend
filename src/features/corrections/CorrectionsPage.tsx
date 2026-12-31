@@ -275,6 +275,7 @@ function PurchaseEdit({
     ''
   const [qty, setQty] = useState(entry.lines.map((l) => String(l.qty)))
   const [notes, setNotes] = useState(entry.lines.map((l) => l.note ?? ''))
+  const [costs, setCosts] = useState(entry.lines.map((l) => (l.cost == null ? '' : String(Number(l.cost)))))
 
   return (
     <EditDialog
@@ -289,10 +290,13 @@ function PurchaseEdit({
             condition: l.condition ?? null,
             qty: Number(qty[i]) || 0,
             note: notes[i].trim() || null,
+            cost: entry.kind === 'ac4' && costs[i].trim() !== '' ? Number(costs[i]) : null,
           }))
           .filter((l) => l.qty > 0)
         if (lines.length === 0)
           return { status: 400, data: { detail: 'Every line is 0 — use Delete instead.' } }
+        if (lines.some((l) => l.cost != null) && lines.some((l) => l.cost == null))
+          return { status: 400, data: { detail: 'Type the bill amount of every item, or of none.' } }
         const costChanged = entry.kind === 'ac4' && (cost.trim() !== initialCost || (Number(gst) || 0) !== Number(initialGst))
         const res = await asResult(
           editStockEntryV1StockEntriesEntryIdPut(entry.entry_id, {
@@ -359,7 +363,7 @@ function PurchaseEdit({
         </Field>
       ) : null}
       {entry.lines.map((l, i) => (
-        <div key={i} className="grid grid-cols-[1fr_90px] gap-2 items-end">
+        <div key={i} className={cn('grid gap-2 items-end', entry.kind === 'ac4' ? 'grid-cols-[1fr_80px_110px]' : 'grid-cols-[1fr_90px]')}>
           <Field label={`${l.label}${l.condition ? ` (${l.condition})` : ''}`}>
             <Input
               value={notes[i]}
@@ -376,6 +380,18 @@ function PurchaseEdit({
               onChange={(e) => setQty((qs) => qs.map((x, j) => (j === i ? e.target.value : x)))}
             />
           </Field>
+          {entry.kind === 'ac4' ? (
+            <Field label="Bill ₹, no GST">
+              <Input
+                type="number"
+                min={0}
+                className="num text-right"
+                aria-label={`Correct bill amount of ${l.label}`}
+                value={costs[i]}
+                onChange={(e) => setCosts((cs) => cs.map((x, j) => (j === i ? e.target.value : x)))}
+              />
+            </Field>
+          ) : null}
         </div>
       ))}
       <p className="text-[11.5px] text-muted">Set a line to 0 to remove it.</p>

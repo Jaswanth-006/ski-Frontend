@@ -5,9 +5,11 @@
  * System of record for an LPG distributorship. See 01-BACKEND-PRD.
  * OpenAPI spec version: 0.1.0
  */
+import type { Ac4AccessoryLineCost } from './ac4AccessoryLineCost';
 
 export interface Ac4AccessoryLine {
   accessory_id: string;
   /** @minimum 1 */
   qty: number;
+  cost?: Ac4AccessoryLineCost;
 }
