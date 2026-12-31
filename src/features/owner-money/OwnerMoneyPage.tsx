@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   useDeleteMoneyMovementV1MoneyMovementsMovementIdDeletePost,
   useListMoneyMovementsV1MoneyMovementsGet,
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { asResult, DeleteDialog } from '@/features/corrections/shared'
 import { todayISO } from '@/lib/date'
 import { EditMoney } from './EditMoney'
-import { kindOf, moved } from './kinds'
+import { labelOf, moved } from './kinds'
 import { MoneyForm } from './MoneyForm'
 import { StaffCard } from './StaffCard'
 
@@ -66,7 +67,7 @@ export function OwnerMoneyPage() {
                   render: (m) => (
                     <div>
                       <div className="text-ink">
-                        {kindOf(m.kind)?.label ?? m.kind}
+                        {labelOf(m.kind)}
                         {m.staff_name ? ` · ${m.staff_name}` : ''}
                         {m.holding_name ? ` · ${m.holding_name}` : ''}
                       </div>
@@ -91,12 +92,14 @@ export function OwnerMoneyPage() {
                 {
                   key: 'actions',
                   header: '',
-                  render: (m) => (
+                  render: (m) => m.kind === 'refund' ? (
+                    <Link to="/returns" className="whitespace-nowrap text-[12px] font-medium text-navy hover:text-orange">From a return</Link>
+                  ) : (
                     <div className="flex justify-end gap-1.5">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${kindOf(m.kind)?.label ?? 'entry'} of ${day(m.business_date)}`} onClick={() => setEditing(m)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${labelOf(m.kind)} of ${day(m.business_date)}`} onClick={() => setEditing(m)}>
                       <Pencil size={14} />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-bad" aria-label={`Delete ${kindOf(m.kind)?.label ?? 'entry'} of ${day(m.business_date)}`} onClick={() => setDeleting(m)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-bad" aria-label={`Delete ${labelOf(m.kind)} of ${day(m.business_date)}`} onClick={() => setDeleting(m)}>
                       <Trash2 size={14} />
                     </Button>
                     </div>

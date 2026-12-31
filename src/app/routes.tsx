@@ -25,6 +25,7 @@ import { PurchasePage } from '@/features/purchase/PurchasePage'
 import { DeliveryStatementPage } from '@/features/reports/DeliveryStatementPage'
 import { DepositLedgerPage } from '@/features/reports/DepositLedgerPage'
 import { ExpenseItemPage } from '@/features/reports/ExpenseItemPage'
+import { ReturnsPage } from '@/features/returns/ReturnsPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
 import { SalesEntryPage } from '@/features/sales/SalesEntryPage'
 import { UsersPage } from '@/features/users/UsersPage'
@@ -115,6 +116,14 @@ export function AppRoutes() {
         }
       />
       <Route path="/credit" element={<Navigate to="/people" replace />} />
+      <Route
+        path="/returns"
+        element={
+          <RoleGuard allow={OFFICE_AND_OWNER}>
+            <ReturnsPage />
+          </RoleGuard>
+        }
+      />
       <Route
         path="/dues"
         element={

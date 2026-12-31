@@ -132,6 +132,7 @@ export function ReportsPage() {
             ? [
                 [],
                 ['Sales', '', '', sales.amount],
+                ['Less goods returned', '', '', sales.returned ?? ''],
                 ['Less GST in the sales', '', '', sales.gst ?? ''],
                 ['Less cost of the cylinders sold', '', '', sales.cost_of_sales ?? ''],
                 ['Less damaged or lost stock', '', '', sales.stock_losses ?? ''],
@@ -358,6 +359,11 @@ export function ReportsPage() {
             }
           />
         )}
+        {tab === 'purchases' && purchases && Number(purchases.sent_back) ? (
+          <div className="border-t border-line px-[18px] py-2.5 text-[12.5px] text-muted">
+            Goods worth <Money value={Number(purchases.sent_back)} exact /> were sent back to suppliers. That is not taken off the total above.
+          </div>
+        ) : null}
         {tab === 'purchases' && purchases && purchases.missing_amount > 0 ? (
           <p className="px-[18px] py-3 text-[12.5px] text-warn border-t border-line">
             {purchases.missing_amount} {purchases.missing_amount === 1 ? 'entry has' : 'entries have'} no amount yet —
@@ -411,6 +417,7 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
     <div className="border-t border-line px-[18px] py-4 flex justify-end">
       <div className="w-full max-w-[360px] text-[13px]">
         {line('Sales', Number(sales.amount), '')}
+        {Number(sales.returned ?? 0) ? line('Goods returned', Number(sales.returned), '−') : null}
         {Number(sales.gst ?? 0) ? line('GST in the sales', Number(sales.gst), '−') : null}
         {line('Cost of the cylinders sold', Number(sales.cost_of_sales ?? 0), '−')}
         {Number(sales.stock_losses ?? 0) ? line('Damaged or lost stock', Number(sales.stock_losses), '−') : null}

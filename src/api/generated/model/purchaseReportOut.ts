@@ -15,5 +15,6 @@ export interface PurchaseReportOut {
   accessories: number;
   amount: string;
   gst_amount?: string;
+  sent_back?: string;
   missing_amount: number;
 }

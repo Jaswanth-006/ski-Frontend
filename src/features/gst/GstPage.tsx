@@ -131,6 +131,11 @@ function Owed({ report }: { report: GstReportOut }) {
           <span>{closing > 0 ? 'To pay at the month end' : closing < 0 ? 'Left to claim' : 'Nothing to pay'}</span>
           <Money value={Math.abs(closing)} exact />
         </div>
+        {Number(report.returned) ? (
+          <p className="mt-1.5 text-[12px] text-muted">
+            Goods worth <Money value={Number(report.returned)} exact /> came back from customers. They are already taken off.
+          </p>
+        ) : null}
         {Number(report.paid_later) ? (
           <p className="mt-1.5 text-[12px] text-muted">
             <Money value={Number(report.paid_later)} exact /> was paid after this month ended.

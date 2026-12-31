@@ -15,6 +15,7 @@ export interface GstReportOut {
   cgst: string;
   sgst: string;
   total: string;
+  returned: string;
   opening: string;
   tax_on_sales: string;
   credit: string;

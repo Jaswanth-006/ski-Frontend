@@ -6,23 +6,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type MoneyMovementOutKind = typeof MoneyMovementOutKind[keyof typeof MoneyMovementOutKind];
-
-
-// eslint-disable-next-line @typescript-eslint/no-redeclare
-export const MoneyMovementOutKind = {
-  opening_cash: 'opening_cash',
-  owner_in: 'owner_in',
-  owner_out: 'owner_out',
-  other_income: 'other_income',
-  advance: 'advance',
-  advance_back: 'advance_back',
-  salary: 'salary',
-  gst_paid: 'gst_paid',
-  asset_buy: 'asset_buy',
-  asset_sold: 'asset_sold',
-  loan_in: 'loan_in',
-  loan_paid: 'loan_paid',
-  deposit_given: 'deposit_given',
-  deposit_back: 'deposit_back',
-} as const;
+export type MoneyMovementOutKind = 'opening_cash' | 'owner_in' | 'owner_out' | 'other_income' | 'advance' | 'advance_back' | 'salary' | 'gst_paid' | 'asset_buy' | 'asset_sold' | 'loan_in' | 'loan_paid' | 'deposit_given' | 'deposit_back' | 'refund';

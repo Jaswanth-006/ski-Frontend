@@ -16,4 +16,5 @@ export const TransferOutSourceKind = {
   person: 'person',
   online: 'online',
   vendor: 'vendor',
+  goods_returned: 'goods_returned',
 } as const;

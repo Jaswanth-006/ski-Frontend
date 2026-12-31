@@ -8,6 +8,7 @@
 import type { SalesReportRow } from './salesReportRow';
 import type { SalesReportOutPurchases } from './salesReportOutPurchases';
 import type { SalesReportOutExpenses } from './salesReportOutExpenses';
+import type { SalesReportOutReturned } from './salesReportOutReturned';
 import type { SalesReportOutGst } from './salesReportOutGst';
 import type { SalesReportOutCostOfSales } from './salesReportOutCostOfSales';
 import type { SalesReportOutSalaries } from './salesReportOutSalaries';
@@ -29,6 +30,7 @@ export interface SalesReportOut {
   balance: string;
   purchases?: SalesReportOutPurchases;
   expenses?: SalesReportOutExpenses;
+  returned?: SalesReportOutReturned;
   gst?: SalesReportOutGst;
   cost_of_sales?: SalesReportOutCostOfSales;
   salaries?: SalesReportOutSalaries;

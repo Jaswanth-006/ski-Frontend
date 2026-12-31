@@ -34,6 +34,9 @@ export const HOLDING_NAME: Record<HoldingOut['kind'], string> = {
   deposit: 'Deposit',
 }
 
+/** A refund is made by the Goods Returned page, so it is not offered in the form. */
+export const labelOf = (kind: string) => (kind === 'refund' ? 'Money given back for returned goods' : (kindOf(kind)?.label ?? kind))
+
 export const kindOf = (key: string): Kind | undefined => KINDS.find((k) => k.key === key)
 
 /** What actually came in (+) or went out (−): a salary less the advance cut from it. */

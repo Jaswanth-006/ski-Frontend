@@ -3816,6 +3816,112 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/returns:
+    get:
+      tags:
+      - returns
+      summary: List Returns
+      operationId: list_returns_v1_returns_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: Start
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: End
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReturnOut'
+                title: Response List Returns V1 Returns Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - returns
+      summary: Create Return
+      operationId: create_return_v1_returns_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/returns/{return_id}/delete:
+    post:
+      tags:
+      - returns
+      summary: Delete Return
+      operationId: delete_return_v1_returns__return_id__delete_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: return_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Return Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/checklist:
     get:
       tags:
@@ -8504,6 +8610,9 @@ components:
         total:
           type: string
           title: Total
+        returned:
+          type: string
+          title: Returned
         opening:
           type: string
           title: Opening
@@ -8536,6 +8645,7 @@ components:
       - cgst
       - sgst
       - total
+      - returned
       - opening
       - tax_on_sales
       - credit
@@ -9273,22 +9383,25 @@ components:
           format: date
           title: Business Date
         kind:
-          type: string
-          enum:
-          - opening_cash
-          - owner_in
-          - owner_out
-          - other_income
-          - advance
-          - advance_back
-          - salary
-          - gst_paid
-          - asset_buy
-          - asset_sold
-          - loan_in
-          - loan_paid
-          - deposit_given
-          - deposit_back
+          anyOf:
+          - type: string
+            enum:
+            - opening_cash
+            - owner_in
+            - owner_out
+            - other_income
+            - advance
+            - advance_back
+            - salary
+            - gst_paid
+            - asset_buy
+            - asset_sold
+            - loan_in
+            - loan_paid
+            - deposit_given
+            - deposit_back
+          - type: string
+            const: refund
           title: Kind
         amount:
           type: string
@@ -9910,6 +10023,10 @@ components:
           type: string
           title: Gst Amount
           default: '0'
+        sent_back:
+          type: string
+          title: Sent Back
+          default: '0'
         missing_amount:
           type: integer
           title: Missing Amount
@@ -10000,6 +10117,67 @@ components:
       required:
       - refresh_token
       title: RefreshRequest
+    ReturnIn:
+      properties:
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - vendor
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        business_date:
+          type: string
+          format: date
+          title: Business Date
+        note_no:
+          type: string
+          maxLength: 50
+          title: Note No
+        bill_no:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Bill No
+        lines:
+          items:
+            $ref: '#/components/schemas/ReturnLineIn'
+          type: array
+          maxItems: 50
+          minItems: 1
+          title: Lines
+        refund_method:
+          anyOf:
+          - type: string
+            enum:
+            - cash
+            - digital
+          - type: 'null'
+          title: Refund Method
+        bank_account_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Bank Account Id
+        note:
+          anyOf:
+          - type: string
+            maxLength: 280
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - party_kind
+      - party_id
+      - business_date
+      - note_no
+      - lines
+      title: ReturnIn
     ReturnLine:
       properties:
         cylinder_type_id:
@@ -10037,6 +10215,171 @@ components:
       - qty
       title: ReturnLine
       description: 'One damaged/lost item: a cylinder (full or empty) or an accessory.'
+    ReturnLineIn:
+      properties:
+        cylinder_type_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Cylinder Type Id
+        accessory_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Accessory Id
+        qty:
+          type: integer
+          minimum: 1.0
+          title: Qty
+        amount:
+          anyOf:
+          - type: number
+            minimum: 0.01
+          - type: string
+          title: Amount
+        gst_amount:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+          title: Gst Amount
+          default: '0'
+        empties_given:
+          type: integer
+          minimum: 0.0
+          title: Empties Given
+          default: 0
+      type: object
+      required:
+      - qty
+      - amount
+      title: ReturnLineIn
+    ReturnLineOut:
+      properties:
+        cylinder_type_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Cylinder Type Id
+        accessory_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Accessory Id
+        qty:
+          type: integer
+          minimum: 1.0
+          title: Qty
+        amount:
+          type: string
+          title: Amount
+        gst_amount:
+          type: string
+          title: Gst Amount
+          default: '0'
+        empties_given:
+          type: integer
+          minimum: 0.0
+          title: Empties Given
+          default: 0
+        label:
+          type: string
+          title: Label
+        gst_rate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gst Rate
+      type: object
+      required:
+      - qty
+      - amount
+      - label
+      - gst_rate
+      title: ReturnLineOut
+    ReturnOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        party_kind:
+          type: string
+          enum:
+          - customer
+          - vendor
+          title: Party Kind
+        party_id:
+          type: string
+          format: uuid
+          title: Party Id
+        party_name:
+          type: string
+          title: Party Name
+        business_date:
+          type: string
+          format: date
+          title: Business Date
+        note_no:
+          type: string
+          title: Note No
+        bill_no:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bill No
+        lines:
+          items:
+            $ref: '#/components/schemas/ReturnLineOut'
+          type: array
+          title: Lines
+        amount:
+          type: string
+          title: Amount
+        gst_amount:
+          type: string
+          title: Gst Amount
+        refund_method:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refund Method
+        bank_account_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Bank Account Id
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - party_kind
+      - party_id
+      - party_name
+      - business_date
+      - note_no
+      - bill_no
+      - lines
+      - amount
+      - gst_amount
+      - refund_method
+      - bank_account_id
+      - note
+      - created_at
+      title: ReturnOut
     ReturnRequest:
       properties:
         business_date:
@@ -10444,6 +10787,11 @@ components:
           - type: string
           - type: 'null'
           title: Expenses
+        returned:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Returned
         gst:
           anyOf:
           - type: string
@@ -11329,6 +11677,7 @@ components:
           - person
           - online
           - vendor
+          - goods_returned
           title: Source Kind
         source_label:
           type: string

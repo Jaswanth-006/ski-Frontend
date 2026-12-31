@@ -490,6 +490,10 @@ function DepositsTab({ date }: { date: string }) {
           >
             From {t.note?.match(/invoice (.+)$/)?.[1] ? `invoice ${t.note.match(/invoice (.+)$/)![1]}` : 'a sale'}
           </Link>
+        ) : t.source_kind === 'goods_returned' ? (
+          <Link to="/returns" className="text-[12px] font-medium text-navy hover:text-orange whitespace-nowrap" title="Goods sent back to a supplier — change the return">
+            From a return
+          </Link>
         ) : t.dest_kind === 'purchase' ? (
           <Link
             to={`/corrections?tab=purchase&date=${t.business_date}`}
@@ -613,12 +617,14 @@ function BalanceTab({ date }: { date: string }) {
       key: 'kind',
       header: 'Type',
       render: (b) => (
-        <span className={cn('font-medium', b.kind === 'repayment' ? 'text-ok' : 'text-bad')}>
+        <span className={cn('font-medium', b.kind === 'repayment' || b.kind === 'return' ? 'text-ok' : 'text-bad')}>
           {b.kind === 'repayment'
             ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}`
             : b.kind === 'write_off'
               ? 'Bad debt'
-              : 'Owes'}
+              : b.kind === 'return'
+                ? 'Goods returned'
+                : 'Owes'}
         </span>
       ),
     },
@@ -631,7 +637,13 @@ function BalanceTab({ date }: { date: string }) {
         <RowActions
           onEdit={() => setEditing(b)}
           onDelete={() => setDeleting(b)}
-          lockedNote={b.invoice_no ? `From invoice ${b.invoice_no} — edit the invoice` : undefined}
+          lockedNote={
+            b.kind === 'return'
+              ? 'From a return — change it on the Goods Returned page'
+              : b.invoice_no
+                ? `From invoice ${b.invoice_no} — edit the invoice`
+                : undefined
+          }
         />
       ),
     },

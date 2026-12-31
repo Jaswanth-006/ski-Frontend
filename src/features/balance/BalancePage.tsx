@@ -241,14 +241,14 @@ function BalancePanel({
     let remaining = 0
     return asc.map((e) => {
       const charge = e.kind === 'charge' ? Number(e.amount) : 0
-      // Payments, and dues written off as a bad debt: both leave less to pay.
+      // Payments, and goods brought back, and dues written off: all leave less to pay.
       const repayment = e.kind === 'charge' ? 0 : Number(e.amount)
       remaining += charge - repayment
       return {
         entry_date: e.entry_date,
         charge,
         repayment,
-        method: e.kind === 'charge' ? null : e.kind === 'repayment' ? (e.method ?? 'cash') : 'bad debt',
+        method: e.kind === 'charge' ? null : e.kind === 'repayment' ? (e.method ?? 'cash') : e.kind === 'return' ? 'goods returned' : 'bad debt',
         remaining,
         note: e.note ?? '',
       }
