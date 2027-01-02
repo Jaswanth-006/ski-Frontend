@@ -21,7 +21,8 @@ export function useAuth(): AuthInfo {
 
   const me = useMeV1MeGet({ query: { enabled: !!accessToken, retry: false } })
   const envelope = me.data
-  const user = envelope && envelope.status === 200 ? envelope.data : null
+  // Signed out means nobody, even while the last answer is still in memory.
+  const user = accessToken && envelope?.status === 200 ? envelope.data : null
 
   return {
     user,
