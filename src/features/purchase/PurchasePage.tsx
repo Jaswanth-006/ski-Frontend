@@ -23,7 +23,10 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/date'
+import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { useSaveKey } from '@/lib/saveKey'
+import { ItemCostNote } from './ItemCostNote'
+import { itemCostProblem } from './itemCost'
 
 const today = todayISO
 const num = (v: string | undefined) => Number(v) || 0
@@ -45,6 +48,8 @@ interface Line {
   product: Product
   qty: number
   note: string
+  /** ac4: this item's amount on the bill, before GST; blank when not split. */
+  cost: string
 }
 
 export function PurchasePage() {
@@ -54,6 +59,7 @@ export function PurchasePage() {
   const [invoice, setInvoice] = useState('')
   // What the purchase cost, taken from the vendor's balance (blank = not known yet).
   const [payAmount, setPayAmount] = useState('')
+  const [payGst, setPayGst] = useState('') // the GST inside that amount, to be claimed
   const [payVendor, setPayVendor] = useState('')
   // After a save: how much was taken and what is left.
   const [notice, setNotice] = useState<string | null>(null)
@@ -139,25 +145,31 @@ export function PurchasePage() {
   const invalidate = () => queryClient.invalidateQueries()
 
   const errorOf = (data: unknown) => {
-    const detail = (data as { detail?: unknown })?.detail
-    return typeof detail === 'string' ? detail : 'Could not record — check the entries.'
+    return detailOf(data, 'Could not record. Check the entries.')
   }
 
   const paying = num(payAmount) > 0
-  const payBlocked = paying && !vendorId ? 'Pick the vendor whose balance pays for it' : null
+  const payBlocked = !paying
+    ? num(payGst) > 0 ? 'Enter the purchase amount too, not only its GST' : null
+    : !vendorId
+      ? 'Pick the vendor whose balance pays for it'
+      : num(payGst) >= num(payAmount) ? 'The GST must be less than the purchase amount' : null
 
   const recordAc4 = async (lines: Line[]) => {
+    const problem = itemCostProblem(lines)
+    if (problem) return problem
+    const costOf = (l: Line) => (l.cost.trim() === '' ? undefined : Number(l.cost))
     const res = await ac4Mutation.mutateAsync({
       data: {
         invoice_no: invoice.trim(),
         business_date: date,
-        purchase: paying ? { amount: num(payAmount), vendor_id: vendorId } : undefined,
+        purchase: paying ? { amount: num(payAmount), gst_amount: num(payGst), vendor_id: vendorId } : undefined,
         cylinders: lines
           .filter((l) => l.product.cylinderTypeId)
-          .map((l) => ({ cylinder_type_id: l.product.cylinderTypeId!, qty: l.qty })),
+          .map((l) => ({ cylinder_type_id: l.product.cylinderTypeId!, qty: l.qty, cost: costOf(l) })),
         accessories: lines
           .filter((l) => l.product.accessoryId)
-          .map((l) => ({ accessory_id: l.product.accessoryId!, qty: l.qty })),
+          .map((l) => ({ accessory_id: l.product.accessoryId!, qty: l.qty, cost: costOf(l) })),
       },
     })
     if (res.status !== 201) return errorOf(res.data)
@@ -170,6 +182,7 @@ export function PurchasePage() {
     )
     setInvoice('')
     setPayAmount('')
+    setPayGst('')
     await invalidate()
     return null
   }
@@ -225,6 +238,7 @@ export function PurchasePage() {
         icon={PackagePlus}
         action="Record ac4"
         products={ac4Products}
+        renderCosts={(lines) => <ItemCostNote lines={lines} amount={num(payAmount)} gst={num(payGst)} />}
         pending={ac4Mutation.isPending}
         onRecord={recordAc4}
         blocked={invoice.trim() ? payBlocked : 'Enter the IOC invoice number first'}
@@ -249,6 +263,8 @@ export function PurchasePage() {
               setPayAmount(v)
               setNotice(null)
             }}
+            gst={payGst}
+            onGst={setPayGst}
             vendorId={vendorId}
             onVendor={setPayVendor}
             vendors={vendors}
@@ -291,6 +307,7 @@ function EntryCard({
   action,
   products,
   withNote = false,
+  renderCosts,
   pending,
   onRecord,
   blocked = null,
@@ -304,6 +321,8 @@ function EntryCard({
   action: string
   products: Product[]
   withNote?: boolean
+  /** Given for ac4: each line then takes its amount on the bill, and this is shown under them. */
+  renderCosts?: (lines: Line[]) => ReactNode
   pending: boolean
   onRecord: (lines: Line[]) => Promise<string | null>
   /** Why Record can't run yet (e.g. the invoice is missing), or null. */
@@ -328,7 +347,7 @@ function EntryCard({
     setLines((ls) => {
       // Same product (and same reason) adds up instead of making a duplicate line.
       const i = ls.findIndex((l) => l.product.id === selected.id && l.note === trimmed)
-      if (i === -1) return [...ls, { product: selected, qty: num(qty), note: trimmed }]
+      if (i === -1) return [...ls, { product: selected, qty: num(qty), note: trimmed, cost: '' }]
       return ls.map((l, j) => (j === i ? { ...l, qty: l.qty + num(qty) } : l))
     })
     setProductId('')
@@ -339,7 +358,7 @@ function EntryCard({
 
   const record = async () => {
     if (lines.length === 0 || blocked) return
-    const error = await onRecord(lines)
+    const error = await onRecord(lines).catch(() => NO_ANSWER)
     if (error) return setStatus({ ok: false, message: error })
     setLines([])
     setStatus({ ok: true, message: 'Recorded' })
@@ -423,6 +442,17 @@ function EntryCard({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="num font-display font-bold text-ink">{l.qty}</span>
+                  {renderCosts ? (
+                    <Input
+                      type="number"
+                      min={0}
+                      className="h-8 w-[130px] num text-right"
+                      placeholder="Bill ₹, no GST"
+                      aria-label={`Bill amount of ${l.product.label} before GST`}
+                      value={l.cost}
+                      onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, cost: e.target.value } : x)))}
+                    />
+                  ) : null}
                   <Button
                     variant="ghost"
                     className="h-8 px-2"
@@ -437,6 +467,7 @@ function EntryCard({
           </div>
         )}
 
+        {lines.length > 0 ? renderCosts?.(lines) : null}
         {beforeRecord}
 
         <div className="flex items-center justify-between gap-3">
@@ -521,6 +552,8 @@ function PurchasesOnDate({ date }: { date: string }) {
 function PurchaseCostBox({
   amount,
   onAmount,
+  gst,
+  onGst,
   vendorId,
   onVendor,
   vendors,
@@ -528,6 +561,8 @@ function PurchaseCostBox({
 }: {
   amount: string
   onAmount: (v: string) => void
+  gst: string
+  onGst: (v: string) => void
   vendorId: string
   onVendor: (v: string) => void
   vendors: VendorOut[]
@@ -554,6 +589,18 @@ function PurchaseCostBox({
             aria-label="Purchase amount"
             value={amount}
             onChange={(e) => onAmount(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className={label}>GST in it ₹ (from the bill)</label>
+          <Input
+            type="number"
+            min={0}
+            className="h-9 w-[140px] num text-right"
+            placeholder="0"
+            aria-label="GST in the purchase amount"
+            value={gst}
+            onChange={(e) => onGst(e.target.value)}
           />
         </div>
         <div className="flex-1 min-w-[220px]">

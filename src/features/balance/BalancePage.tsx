@@ -2,15 +2,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
-  getBalanceSummaryV1DeliveryBalancesSummaryGetQueryKey,
-  getListBalanceEntriesV1DeliveryBalancesGetQueryKey,
   useBalanceSummaryV1DeliveryBalancesSummaryGet,
   useCreateBalanceEntryV1DeliveryBalancesPost,
   useListBalanceEntriesV1DeliveryBalancesGet,
 } from '@/api/generated/delivery-balances/delivery-balances'
 import {
-  getCustomerBalanceSummaryV1CustomerBalancesSummaryGetQueryKey,
-  getListCustomerBalanceEntriesV1CustomerBalancesGetQueryKey,
   useCreateCustomerBalanceEntryV1CustomerBalancesPost,
   useCustomerBalanceSummaryV1CustomerBalancesSummaryGet,
   useListCustomerBalanceEntriesV1CustomerBalancesGet,
@@ -25,7 +21,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 import { useSaveKey } from '@/lib/saveKey'
 
@@ -50,6 +46,7 @@ type Method = 'cash' | 'upi'
 
 interface Entry {
   entry_date: string
+  created_at: string
   kind: string
   amount: string
   note?: string | null
@@ -132,12 +129,7 @@ function DeliveryBalances() {
         })
         if (res.status !== 201) return detailOf(res.data, 'Could not record the repayment.')
         saveKey.renew()
-        await queryClient.invalidateQueries({
-          queryKey: getBalanceSummaryV1DeliveryBalancesSummaryGetQueryKey(),
-        })
-        await queryClient.invalidateQueries({
-          queryKey: getListBalanceEntriesV1DeliveryBalancesGetQueryKey({ delivery_id: partyId }),
-        })
+        await queryClient.invalidateQueries()
         return null
       }}
     />
@@ -188,12 +180,7 @@ function CustomerBalances() {
         })
         if (res.status !== 201) return detailOf(res.data, 'Could not record the repayment.')
         saveKey.renew()
-        await queryClient.invalidateQueries({
-          queryKey: getCustomerBalanceSummaryV1CustomerBalancesSummaryGetQueryKey(),
-        })
-        await queryClient.invalidateQueries({
-          queryKey: getListCustomerBalanceEntriesV1CustomerBalancesGetQueryKey({ customer_id: partyId }),
-        })
+        await queryClient.invalidateQueries()
         return null
       }}
     />
@@ -237,17 +224,20 @@ function BalancePanel({
 
   // Running-remaining ledger, oldest first.
   const ledger: LedgerRow[] = useMemo(() => {
-    const asc = [...entries].sort((a, b) => a.entry_date.localeCompare(b.entry_date))
+    const asc = [...entries].sort(
+      (a, b) => a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at),
+    )
     let remaining = 0
     return asc.map((e) => {
       const charge = e.kind === 'charge' ? Number(e.amount) : 0
-      const repayment = e.kind === 'repayment' ? Number(e.amount) : 0
+      // Payments, and goods brought back, and dues written off: all leave less to pay.
+      const repayment = e.kind === 'charge' ? 0 : Number(e.amount)
       remaining += charge - repayment
       return {
         entry_date: e.entry_date,
         charge,
         repayment,
-        method: e.kind === 'repayment' ? (e.method ?? 'cash') : null,
+        method: e.kind === 'charge' ? null : e.kind === 'repayment' ? (e.method ?? 'cash') : e.kind === 'return' ? 'goods returned' : 'bad debt',
         remaining,
         note: e.note ?? '',
       }
@@ -262,7 +252,7 @@ function BalancePanel({
       repayDate,
       repayMethod,
       repayMethod === 'upi' && upiTo !== 'box' ? upiTo : null,
-    )
+    ).catch(() => NO_ANSWER)
     if (error) return setRepayError(error)
     setRepayAmount('')
   }
@@ -273,16 +263,16 @@ function BalancePanel({
       key: 'charge',
       header: 'Owed ₹',
       numeric: true,
-      render: (r) => (r.charge ? <Money value={r.charge} bare /> : <span className="text-muted">—</span>),
+      render: (r) => (r.charge ? <Money exact value={r.charge} bare /> : <span className="text-muted">—</span>),
     },
     {
       key: 'repay',
-      header: 'Given back ₹',
+      header: 'Given back / settled ₹',
       numeric: true,
       render: (r) =>
         r.repayment ? (
           <span className="inline-flex items-center gap-1.5">
-            <Money value={r.repayment} bare className="text-ok" />
+            <Money exact value={r.repayment} bare className="text-ok" />
             <span className="rounded-full bg-surface px-1.5 py-[1px] text-[10px] font-semibold uppercase text-muted">
               {r.method}
             </span>
@@ -291,7 +281,7 @@ function BalancePanel({
           <span className="text-muted">—</span>
         ),
     },
-    { key: 'rem', header: 'Remaining ₹', numeric: true, render: (r) => <Money value={r.remaining} bare /> },
+    { key: 'rem', header: 'Remaining ₹', numeric: true, render: (r) => <Money exact value={r.remaining} bare /> },
     { key: 'note', header: 'Note', render: (r) => <span className="text-muted">{r.note || '—'}</span> },
   ]
 
@@ -304,7 +294,7 @@ function BalancePanel({
           right={
             <div className="text-right">
               <div className="text-[11px] text-muted">Total outstanding</div>
-              <Money value={totalOutstanding} className="font-display font-extrabold text-[16px] text-ink" />
+              <Money exact value={totalOutstanding} className="font-display font-extrabold text-[16px] text-ink" />
             </div>
           }
         />
@@ -323,7 +313,7 @@ function BalancePanel({
                 className="flex items-center justify-between gap-3 py-2.5 border-b border-line last:border-0 text-left hover:bg-surface rounded-lg px-2 -mx-2 transition-colors"
               >
                 <span className="text-[13.5px] font-medium text-ink">{s.name}</span>
-                <Money
+                <Money exact
                   value={s.balance}
                   className={s.balance > 0 ? 'font-display font-bold text-bad' : 'text-muted'}
                 />
@@ -359,15 +349,15 @@ function BalancePanel({
               <div className="flex flex-wrap items-center gap-x-8 gap-y-2 pb-3 mb-1">
                 <div>
                   <div className="text-[11px] text-muted">Total owed</div>
-                  <Money value={selected.charged} className="font-display font-bold text-ink" />
+                  <Money exact value={selected.charged} className="font-display font-bold text-ink" />
                 </div>
                 <div>
-                  <div className="text-[11px] text-muted">Given back</div>
-                  <Money value={selected.repaid} className="font-display font-bold text-ok" />
+                  <div className="text-[11px] text-muted">Given back / settled</div>
+                  <Money exact value={selected.repaid} className="font-display font-bold text-ok" />
                 </div>
                 <div>
                   <div className="text-[11px] text-muted">Remaining balance</div>
-                  <Money value={selected.balance} className="font-display font-extrabold text-[18px] text-bad" />
+                  <Money exact value={selected.balance} className="font-display font-extrabold text-[18px] text-bad" />
                 </div>
               </div>
             ) : null}

@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 
 const keyOf = (r: Pick<OpeningStockRow, 'cylinder_type_id' | 'accessory_id' | 'condition'>) =>
@@ -37,6 +37,8 @@ export function OpeningStockSection() {
 
   const [asOf, setAsOf] = useState<string | null>(null)
   const [qty, setQty] = useState<Record<string, string>>({})
+  // What one costs, per item: without it opening stock counts as free and profit is too high.
+  const [cost, setCost] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
@@ -49,6 +51,12 @@ export function OpeningStockSection() {
       for (const r of data.rows) if (next[keyOf(r)] === undefined) next[keyOf(r)] = r.qty ? String(r.qty) : ''
       return next
     })
+    setCost((prev) => ({
+      ...Object.fromEntries(
+        data.rows.map((r) => [keyOf(r), r.unit_cost != null ? String(Number(r.unit_cost)) : '']),
+      ),
+      ...prev,
+    }))
   }, [data])
 
   // One line per cylinder type (full + empty side by side), then accessories.
@@ -76,6 +84,23 @@ export function OpeningStockSection() {
     />
   )
 
+  const costField = (k: string, label: string) => (
+    <Input
+      type="number"
+      min={0}
+      inputMode="decimal"
+      aria-label={`${label} cost of one`}
+      className="h-9 w-[110px] num text-right"
+      placeholder="₹"
+      disabled={!isOwner}
+      value={cost[k] ?? ''}
+      onChange={(e) => {
+        setSaved(false)
+        setCost((s) => ({ ...s, [k]: e.target.value }))
+      }}
+    />
+  )
+
   const onSave = async () => {
     setError(null)
     const lines = rows
@@ -84,13 +109,17 @@ export function OpeningStockSection() {
         accessory_id: r.accessory_id ?? null,
         condition: r.condition ?? null,
         qty: Math.max(0, Math.floor(Number(qty[keyOf(r)]) || 0)),
+        unit_cost: cost[keyOf(r)] ? Number(cost[keyOf(r)]) : null,
       }))
       .filter((l) => l.qty > 0)
-    const res = await save.mutateAsync({ data: { as_of: asOf ?? todayISO(), lines } })
-    if (res.status === 200) {
-      setSaved(true)
-      await queryClient.invalidateQueries()
-    } else setError(detailOf(res.data, 'Could not save the opening stock.'))
+    try {
+      const res = await save.mutateAsync({ data: { as_of: asOf ?? todayISO(), lines } })
+      if (res.status !== 200) return setError(detailOf(res.data, 'Could not save the opening stock.'))
+    } catch {
+      return setError(TRY_AGAIN)
+    }
+    setSaved(true)
+    await queryClient.invalidateQueries()
   }
 
   const th = 'px-[18px] py-2 text-left text-[11.5px] font-semibold uppercase tracking-wide text-muted'
@@ -126,12 +155,14 @@ export function OpeningStockSection() {
         <div className="py-10 text-center text-[13px] text-muted">Add a cylinder variety or accessory first.</div>
       ) : (
         <>
+          <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
               <tr>
                 <th className={th}>Item</th>
                 <th className={`${th} text-right`}>Full</th>
                 <th className={`${th} text-right`}>Empty</th>
+                <th className={`${th} text-right`}>Cost of one ₹</th>
               </tr>
             </thead>
             <tbody>
@@ -148,6 +179,11 @@ export function OpeningStockSection() {
                       {field(keyOf({ cylinder_type_id: c.cylinderTypeId!, accessory_id: null, condition: 'empty' }), `${c.label} empty`)}
                     </div>
                   </td>
+                  <td className={`${td} text-right`}>
+                    <div className="flex justify-end">
+                      {costField(keyOf({ cylinder_type_id: c.cylinderTypeId!, accessory_id: null, condition: 'full' }), c.label)}
+                    </div>
+                  </td>
                 </tr>
               ))}
               {accessories.map((a) => (
@@ -161,10 +197,16 @@ export function OpeningStockSection() {
                     </div>
                   </td>
                   <td className={td} />
+                  <td className={`${td} text-right`}>
+                    <div className="flex justify-end">
+                      {costField(keyOf({ cylinder_type_id: null, accessory_id: a.accessoryId!, condition: null }), a.label)}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           <div className="flex flex-wrap items-center justify-end gap-3 px-[18px] py-3 border-t border-line">
             {error ? <span className="text-[12.5px] text-bad mr-auto">{error}</span> : null}
             {!isOwner ? (

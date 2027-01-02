@@ -56,6 +56,8 @@ export function LoginPage() {
         navigate('/', { replace: true })
       } else if ((res.status as number) === 429) {
         setAuthError('Too many attempts — please wait a few minutes and try again.')
+      } else if ((res.status as number) >= 500) {
+        setAuthError('The server is starting or has a problem. Wait a minute and try again.')
       } else {
         setAuthError('Invalid phone or password.')
       }
@@ -120,7 +122,7 @@ export function LoginPage() {
         </Button>
       </form>
       <p className="mt-5 border-t border-line pt-4 text-center text-[12px] text-muted">
-        Forgot your password? Ask the office admin to reset it.
+        Forgot your password? Ask the owner to set a new one under Users.
       </p>
     </div>
   )

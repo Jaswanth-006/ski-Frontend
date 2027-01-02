@@ -8,11 +8,16 @@
  * Renewal happens once at a time: requests that hit a 401 together share one refresh, and
  * tabs take turns (Web Locks) — the server treats a refresh token used twice as stolen.
  */
+import { noteAnswer } from '@/lib/spentKeys'
 import { useAuthStore } from '@/state/auth'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? ''
 
-async function requestWithAuth(url: string, options: RequestInit, token: string | null): Promise<Response> {
+async function requestWithAuth(
+  url: string,
+  options: RequestInit,
+  token: string | null,
+): Promise<Response> {
   const headers = new Headers(options.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
   return fetch(`${BASE}${url}`, { ...options, headers })
@@ -45,6 +50,8 @@ async function refreshSession(usedToken: string | null): Promise<boolean> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh_token: refreshToken }),
   })
+  // Down, restarting or too busy says nothing about who is signed in: keep the session.
+  if (res.status >= 500 || res.status === 429) throw new Error('The server is not available.')
   if (!res.ok) {
     await reloadFromStorage()
     // Lost a race with another tab that renewed first: use its tokens.
@@ -52,7 +59,10 @@ async function refreshSession(usedToken: string | null): Promise<boolean> {
     clear()
     return false
   }
-  const data = (await res.json()) as { access_token: string; refresh_token: string }
+  const data = (await res.json()) as {
+    access_token: string
+    refresh_token: string
+  }
   setTokens(data.access_token, data.refresh_token)
   return true
 }
@@ -82,7 +92,20 @@ export async function signOut(): Promise<void> {
   }
 }
 
-export const customFetch = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+/** A sleeping or restarting server answers with an HTML page: that is a failure, not data. */
+function parseBody(text: string): unknown {
+  if (!text) return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return {
+      detail: 'The server is not answering properly. Wait a minute and try again.',
+    }
+  }
+}
+
+/** The plain answer, renewing the session first when it ran out. */
+export async function fetchSignedIn(url: string, options: RequestInit = {}): Promise<Response> {
   const sent = useAuthStore.getState().accessToken
   let response = await requestWithAuth(url, options, sent)
 
@@ -93,7 +116,12 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
     }
   }
 
-  const text = await response.text()
-  const data = text ? JSON.parse(text) : undefined
+  return response
+}
+
+export const customFetch = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+  const response = await fetchSignedIn(url, options)
+  const data = parseBody(await response.text())
+  noteAnswer(new Headers(options.headers).get('Idempotency-Key'), response.status, data)
   return { status: response.status, data, headers: response.headers } as T
 }

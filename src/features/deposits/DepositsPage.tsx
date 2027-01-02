@@ -7,7 +7,6 @@ import {
   useListVendorsV1VendorsGet,
 } from '@/api/generated/banking/banking'
 import {
-  getListTransfersV1TransfersGetQueryKey,
   useCreateTransferV1TransfersPost,
   useListTransfersV1TransfersGet,
 } from '@/api/generated/transfers/transfers'
@@ -18,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 import { useSaveKey } from '@/lib/saveKey'
 
@@ -109,18 +108,17 @@ export function DepositsPage() {
       if (!destPerson) return setError('Pick a person (add them under Debtors / Creditors).')
       body.dest_person_id = destPerson
     }
-    const res = await createMutation.mutateAsync({ data: body as never })
-    if (res.status === 201) {
-      saveKey.renew()
-      await qc.invalidateQueries({ queryKey: getListTransfersV1TransfersGetQueryKey() })
-      await accountsQuery.refetch()
-      await peopleQuery.refetch()
-      setAmount('')
-      setNote('')
-      setOk(true)
-    } else {
-      setError(detailOf(res.data, 'Could not record the deposit.'))
+    try {
+      const res = await createMutation.mutateAsync({ data: body as never })
+      if (res.status !== 201) return setError(detailOf(res.data, 'Could not record the deposit.'))
+    } catch {
+      return setError(NO_ANSWER)
     }
+    saveKey.renew()
+    setAmount('')
+    setNote('')
+    setOk(true)
+    await qc.invalidateQueries()
   }
 
   return (

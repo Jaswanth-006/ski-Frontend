@@ -43,7 +43,7 @@ export function MonthSheetPage() {
   }
 
   const dash = <span className="text-muted">—</span>
-  const amount = (v: string) => (Number(v) ? <Money value={Number(v)} bare /> : dash)
+  const amount = (v: string) => (Number(v) ? <Money exact value={Number(v)} bare /> : dash)
 
   const columns: Column<MonthSheetDay>[] = [
     {
@@ -75,7 +75,7 @@ export function MonthSheetPage() {
       key: 'balance',
       header: 'Balance ₹',
       numeric: true,
-      render: (r) => (Number(r.balance) ? <Money value={Number(r.balance)} bare className="text-bad" /> : dash),
+      render: (r) => (Number(r.balance) ? <Money exact value={Number(r.balance)} bare className="text-bad" /> : dash),
     },
   ]
 
@@ -115,12 +115,12 @@ export function MonthSheetPage() {
                     sheet.totals.cylinders,
                     sheet.totals.empties,
                     sheet.totals.damaged,
-                    <Money key="a" value={Number(sheet.totals.amount)} bare />,
-                    <Money key="u" value={Number(sheet.totals.upi)} bare />,
-                    <Money key="c" value={Number(sheet.totals.cash)} bare />,
-                    <Money key="o" value={Number(sheet.totals.online)} bare />,
-                    <Money key="r" value={Number(sheet.totals.route_expense ?? 0)} bare />,
-                    <Money
+                    <Money exact key="a" value={Number(sheet.totals.amount)} bare />,
+                    <Money exact key="u" value={Number(sheet.totals.upi)} bare />,
+                    <Money exact key="c" value={Number(sheet.totals.cash)} bare />,
+                    <Money exact key="o" value={Number(sheet.totals.online)} bare />,
+                    <Money exact key="r" value={Number(sheet.totals.route_expense ?? 0)} bare />,
+                    <Money exact
                       key="b"
                       value={Number(sheet.totals.balance)}
                       bare

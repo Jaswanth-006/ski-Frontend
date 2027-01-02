@@ -132,8 +132,14 @@ export function ReportsPage() {
             ? [
                 [],
                 ['Sales', '', '', sales.amount],
-                ['Less purchases (ac4)', '', '', sales.purchases ?? ''],
+                ['Less goods returned', '', '', sales.returned ?? ''],
+                ['Less GST in the sales', '', '', sales.gst ?? ''],
+                ['Less cost of the cylinders sold', '', '', sales.cost_of_sales ?? ''],
+                ['Less damaged or lost stock', '', '', sales.stock_losses ?? ''],
                 ['Less expenses', '', '', sales.expenses ?? ''],
+                ['Less salaries', '', '', sales.salaries ?? ''],
+                ['Less bad debts and other costs', '', '', sales.other_costs ?? ''],
+                ['Add other income', '', '', sales.other_income ?? ''],
                 [Number(sales.profit) < 0 ? 'Loss' : 'Profit', '', '', sales.profit],
               ]
             : []),
@@ -147,7 +153,7 @@ export function ReportsPage() {
   }
 
   const money = (v: unknown, className?: string) =>
-    Number(v) ? <Money value={Number(v)} bare className={className} /> : <span className="text-muted">—</span>
+    Number(v) ? <Money exact value={Number(v)} bare className={className} /> : <span className="text-muted">—</span>
 
   const columns: Column<Record<string, unknown>>[] =
     tab === 'purchases'
@@ -164,7 +170,7 @@ export function ReportsPage() {
               r.amount == null ? (
                 <span className="text-warn text-[12px]">not entered</span>
               ) : (
-                <Money value={Number(r.amount)} bare className="font-medium text-ink" />
+                <Money exact value={Number(r.amount)} bare className="font-medium text-ink" />
               ),
           },
           { key: 'vendor', header: 'From balance of', render: (r) => <span className="text-muted">{(r.vendor_name as string | null) ?? '—'}</span> },
@@ -175,7 +181,7 @@ export function ReportsPage() {
             { key: 'date', header: 'Date', render: (r) => <span className="num">{ddmmyyyy(r.business_date as string)}</span> },
             { key: 'inv', header: 'Invoices', numeric: true, render: (r) => r.invoices as number },
             { key: 'cyl', header: 'Cylinders', numeric: true, render: (r) => r.cylinders as number },
-            { key: 'amount', header: 'Sales ₹', numeric: true, render: (r) => <Money value={Number(r.amount)} bare className="font-medium text-ink" /> },
+            { key: 'amount', header: 'Sales ₹', numeric: true, render: (r) => <Money exact value={Number(r.amount)} bare className="font-medium text-ink" /> },
             { key: 'cash', header: 'Cash ₹', numeric: true, render: (r) => money(r.cash) },
             { key: 'upi', header: 'UPI ₹', numeric: true, render: (r) => money(r.upi) },
             { key: 'online', header: 'Online ₹', numeric: true, render: (r) => money(r.online) },
@@ -241,7 +247,7 @@ export function ReportsPage() {
                 </Link>
               ),
             },
-            { key: 'sales', header: 'Sales ₹', numeric: true, render: (r) => <Money value={Number(r.sales)} bare /> },
+            { key: 'sales', header: 'Sales ₹', numeric: true, render: (r) => <Money exact value={Number(r.sales)} bare /> },
             { key: 'full', header: 'Full cylinders', numeric: true, render: (r) => r.full_cylinders as number },
             { key: 'empty', header: 'Empty cylinders', numeric: true, render: (r) => r.empty_cylinders as number },
           ]
@@ -260,7 +266,7 @@ export function ReportsPage() {
                   </Link>
                 ),
               },
-              { key: 'total', header: 'Total ₹', numeric: true, render: (r) => <Money value={Number(r.total)} bare /> },
+              { key: 'total', header: 'Total ₹', numeric: true, render: (r) => <Money exact value={Number(r.total)} bare /> },
               { key: 'count', header: 'Count', numeric: true, render: (r) => r.count as number },
             ]
           : [
@@ -282,13 +288,13 @@ export function ReportsPage() {
                 key: 'in',
                 header: 'Money in ₹',
                 numeric: true,
-                render: (r) => (Number(r.money_in) ? <Money value={Number(r.money_in)} bare className="text-ok" /> : <span className="text-muted">—</span>),
+                render: (r) => (Number(r.money_in) ? <Money exact value={Number(r.money_in)} bare className="text-ok" /> : <span className="text-muted">—</span>),
               },
               {
                 key: 'out',
                 header: 'Money out ₹',
                 numeric: true,
-                render: (r) => (Number(r.money_out) ? <Money value={Number(r.money_out)} bare className="text-bad" /> : <span className="text-muted">—</span>),
+                render: (r) => (Number(r.money_out) ? <Money exact value={Number(r.money_out)} bare className="text-bad" /> : <span className="text-muted">—</span>),
               },
               { key: 'count', header: 'Entries', numeric: true, render: (r) => r.count as number },
             ]
@@ -353,6 +359,11 @@ export function ReportsPage() {
             }
           />
         )}
+        {tab === 'purchases' && purchases && Number(purchases.sent_back) ? (
+          <div className="border-t border-line px-[18px] py-2.5 text-[12.5px] text-muted">
+            Goods worth <Money value={Number(purchases.sent_back)} exact /> were sent back to suppliers. That is not taken off the total above.
+          </div>
+        ) : null}
         {tab === 'purchases' && purchases && purchases.missing_amount > 0 ? (
           <p className="px-[18px] py-3 text-[12.5px] text-warn border-t border-line">
             {purchases.missing_amount} {purchases.missing_amount === 1 ? 'entry has' : 'entries have'} no amount yet —
@@ -371,7 +382,7 @@ function purchaseFooter(p: PurchaseReportOut) {
     '',
     p.accessories ? `${p.accessories} accessories` : '',
     p.cylinders,
-    <Money key="a" value={Number(p.amount)} bare className="font-display font-bold text-ink" />,
+    <Money exact key="a" value={Number(p.amount)} bare className="font-display font-bold text-ink" />,
     '',
     '',
   ]
@@ -382,15 +393,15 @@ function salesFooter(s: SalesReportOut) {
     'Total',
     s.invoices,
     s.cylinders,
-    <Money key="a" value={Number(s.amount)} bare className="font-display font-bold text-ink" />,
-    <Money key="c" value={Number(s.cash)} bare />,
-    <Money key="u" value={Number(s.upi)} bare />,
-    <Money key="o" value={Number(s.online)} bare />,
-    <Money key="b" value={Number(s.balance)} bare className={Number(s.balance) ? 'text-bad' : undefined} />,
+    <Money exact key="a" value={Number(s.amount)} bare className="font-display font-bold text-ink" />,
+    <Money exact key="c" value={Number(s.cash)} bare />,
+    <Money exact key="u" value={Number(s.upi)} bare />,
+    <Money exact key="o" value={Number(s.online)} bare />,
+    <Money exact key="b" value={Number(s.balance)} bare className={Number(s.balance) ? 'text-bad' : undefined} />,
   ]
 }
 
-/** Owner only: sales − ac4 purchases − expenses over the range. */
+/** Owner only: sales − what they cost − losses − expenses over the range, from the ledger. */
 function ProfitPanel({ sales }: { sales: SalesReportOut }) {
   const profit = Number(sales.profit)
   const loss = profit < 0
@@ -398,7 +409,7 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
     <div className="flex items-center justify-between gap-6 py-1">
       <span className="text-muted">{label}</span>
       <span className="num">
-        {sign} <Money value={value} bare />
+        {sign} <Money exact value={value} bare />
       </span>
     </div>
   )
@@ -406,8 +417,14 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
     <div className="border-t border-line px-[18px] py-4 flex justify-end">
       <div className="w-full max-w-[360px] text-[13px]">
         {line('Sales', Number(sales.amount), '')}
-        {line('Purchases (ac4)', Number(sales.purchases ?? 0), '−')}
+        {Number(sales.returned ?? 0) ? line('Goods returned', Number(sales.returned), '−') : null}
+        {Number(sales.gst ?? 0) ? line('GST in the sales', Number(sales.gst), '−') : null}
+        {line('Cost of the cylinders sold', Number(sales.cost_of_sales ?? 0), '−')}
+        {Number(sales.stock_losses ?? 0) ? line('Damaged or lost stock', Number(sales.stock_losses), '−') : null}
         {line('Expenses', Number(sales.expenses ?? 0), '−')}
+        {Number(sales.salaries ?? 0) ? line('Salaries', Number(sales.salaries), '−') : null}
+        {Number(sales.other_costs ?? 0) ? line('Bad debts and other costs', Number(sales.other_costs), '−') : null}
+        {Number(sales.other_income ?? 0) ? line('Other income', Number(sales.other_income), '+') : null}
         <div
           className={cn(
             'mt-1 flex items-center justify-between gap-6 border-t border-line pt-2 font-display font-bold text-[15px]',
@@ -415,10 +432,11 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
           )}
         >
           <span>{loss ? 'Loss' : 'Profit'}</span>
-          <Money value={Math.abs(profit)} bare />
+          <Money exact value={Math.abs(profit)} bare />
         </div>
         <p className="mt-1.5 text-[11.5px] text-muted">
-          Purchases count on the day they were bought, so a short range can show a loss while stock is still unsold.
+          Only what the sold cylinders cost is taken off. Unsold stock (bought for{' '}
+          <Money exact value={Number(sales.purchases ?? 0)} /> in this period) is still yours, so it is not a loss.
         </p>
       </div>
     </div>

@@ -10,24 +10,22 @@ import {
   deleteTransferV1TransfersTransferIdDeletePost,
   editCustomerBalanceV1CustomerBalancesEntryIdPut,
   editDeliveryBalanceV1DeliveryBalancesEntryIdPut,
-  editExpenseV1ExpensesExpenseIdPut,
   editStockEntryV1StockEntriesEntryIdPut,
   editTransferV1TransfersTransferIdPut,
   useListBalanceEntriesV1BalanceEntriesGet,
   useListStockEntriesV1StockEntriesGet,
 } from '@/api/generated/corrections/corrections'
-import { useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
-import { useListExpenseItemsV1ExpenseItemsGet } from '@/api/generated/catalog/catalog'
+import { useListBankAccountsV1BankAccountsGet, useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
 import { useListExpensesV1ExpensesGet } from '@/api/generated/expenses/expenses'
 import type {
   BalanceEntryOut,
+  BankAccountOut,
   ExpenseOut,
   StockEntryOut,
   TransferOut,
   VendorOut,
 } from '@/api/generated/model'
 import { useListTransfersV1TransfersGet } from '@/api/generated/transfers/transfers'
-import { useListUsersV1UsersGet } from '@/api/generated/users/users'
 import { AppShell } from '@/components/app/AppShell'
 import { DataTable, type Column } from '@/components/app/DataTable'
 import { Money } from '@/components/app/Money'
@@ -36,8 +34,9 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/date'
+import { ExpenseEditDialog } from './ExpenseEditDialog'
 import { InvoicesTab } from './InvoicesTab'
-import { DeleteDialog, EditDialog, Field, RowActions, type ApiResult } from './shared'
+import { asResult, DeleteDialog, EditDialog, Field, RowActions, type ApiResult } from './shared'
 
 type Tab = 'invoices' | 'purchase' | 'expenses' | 'deposits' | 'balance'
 const TABS: { key: Tab; label: string }[] = [
@@ -49,6 +48,7 @@ const TABS: { key: Tab; label: string }[] = [
 ]
 
 const n = (v: string | number | null | undefined) => Number(v ?? 0)
+const METHODS = ['cash', 'upi', 'transfer']
 const dash = <span className="text-muted">—</span>
 
 /** One place to correct any recorded entry. Every change needs a reason and is audited. */
@@ -140,10 +140,6 @@ function useRefresh() {
   return () => qc.invalidateQueries()
 }
 
-function asResult(p: Promise<{ status: number; data: unknown }>): Promise<ApiResult> {
-  return p
-}
-
 // ------------------------------------------------------------------ purchase
 
 const KIND_LABEL: Record<string, string> = {
@@ -198,7 +194,7 @@ function PurchaseTab({ date }: { date: string }) {
       render: (e) =>
         e.payment_amount != null ? (
           <span title={e.payment_label ?? undefined}>
-            <Money value={n(e.payment_amount)} bare />
+            <Money exact value={n(e.payment_amount)} bare />
           </span>
         ) : (
           <span className="text-muted">{e.kind === 'ac4' ? '—' : ''}</span>
@@ -269,6 +265,8 @@ function PurchaseEdit({
   // The purchase amount (taken from a vendor's balance); older entries had a payment instead.
   const initialCost = entry.purchase_vendor_id ? String(Number(entry.payment_amount ?? 0)) : ''
   const [cost, setCost] = useState(initialCost)
+  const initialGst = String(Number(entry.purchase_gst_amount ?? 0))
+  const [gst, setGst] = useState(initialGst)
   const vendorsQuery = useListVendorsV1VendorsGet({ active: 'true' }, { query: { enabled: entry.kind === 'ac4' } })
   const vendors: VendorOut[] = vendorsQuery.data?.status === 200 ? vendorsQuery.data.data : []
   const [vendorPick, setVendorPick] = useState('')
@@ -279,6 +277,7 @@ function PurchaseEdit({
     ''
   const [qty, setQty] = useState(entry.lines.map((l) => String(l.qty)))
   const [notes, setNotes] = useState(entry.lines.map((l) => l.note ?? ''))
+  const [costs, setCosts] = useState(entry.lines.map((l) => (l.cost == null ? '' : String(Number(l.cost)))))
 
   return (
     <EditDialog
@@ -293,11 +292,18 @@ function PurchaseEdit({
             condition: l.condition ?? null,
             qty: Number(qty[i]) || 0,
             note: notes[i].trim() || null,
+            cost: entry.kind === 'ac4' && costs[i].trim() !== '' ? Number(costs[i]) : null,
           }))
           .filter((l) => l.qty > 0)
         if (lines.length === 0)
           return { status: 400, data: { detail: 'Every line is 0 — use Delete instead.' } }
-        const costChanged = entry.kind === 'ac4' && cost.trim() !== initialCost
+        if (lines.some((l) => l.cost != null) && lines.some((l) => l.cost == null))
+          return { status: 400, data: { detail: 'Type the bill amount of every item, or of none.' } }
+        const costChanged = entry.kind === 'ac4' && (
+          cost.trim() !== initialCost ||
+          (Number(gst) || 0) !== Number(initialGst) ||
+          (Number(cost) > 0 && vendorId !== (entry.purchase_vendor_id ?? ''))
+        )
         const res = await asResult(
           editStockEntryV1StockEntriesEntryIdPut(entry.entry_id, {
             reason,
@@ -305,7 +311,11 @@ function PurchaseEdit({
             invoice_no: entry.kind === 'ac4' ? invoice.trim() || null : null,
             lines,
             ...(costChanged
-              ? { purchase_amount: Number(cost) || 0, purchase_vendor_id: vendorId || null }
+              ? {
+                  purchase_amount: Number(cost) || 0,
+                  purchase_gst_amount: Number(gst) || 0,
+                  purchase_vendor_id: vendorId || null,
+                }
               : {}),
           } as never),
         )
@@ -324,7 +334,7 @@ function PurchaseEdit({
         ) : null}
       </div>
       {entry.kind === 'ac4' ? (
-        <div className="grid grid-cols-[140px_1fr] gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Purchase amount ₹">
             <Input
               type="number"
@@ -335,19 +345,31 @@ function PurchaseEdit({
               onChange={(e) => setCost(e.target.value)}
             />
           </Field>
-          <Field label="Taken from the money with">
-            <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
-              {vendors.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
-                </option>
-              ))}
-            </Select>
+          <Field label="GST in it ₹">
+            <Input
+              type="number"
+              min={0}
+              className="num text-right"
+              aria-label="Correct GST in the purchase"
+              value={gst}
+              onChange={(e) => setGst(e.target.value)}
+            />
           </Field>
         </div>
       ) : null}
+      {entry.kind === 'ac4' ? (
+        <Field label="Taken from the money with">
+          <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
       {entry.lines.map((l, i) => (
-        <div key={i} className="grid grid-cols-[1fr_90px] gap-2 items-end">
+        <div key={i} className={cn('grid gap-2 items-end', entry.kind === 'ac4' ? 'grid-cols-[1fr_80px_110px]' : 'grid-cols-[1fr_90px]')}>
           <Field label={`${l.label}${l.condition ? ` (${l.condition})` : ''}`}>
             <Input
               value={notes[i]}
@@ -364,6 +386,18 @@ function PurchaseEdit({
               onChange={(e) => setQty((qs) => qs.map((x, j) => (j === i ? e.target.value : x)))}
             />
           </Field>
+          {entry.kind === 'ac4' ? (
+            <Field label="Bill ₹, no GST">
+              <Input
+                type="number"
+                min={0}
+                className="num text-right"
+                aria-label={`Correct bill amount of ${l.label}`}
+                value={costs[i]}
+                onChange={(e) => setCosts((cs) => cs.map((x, j) => (j === i ? e.target.value : x)))}
+              />
+            </Field>
+          ) : null}
         </div>
       ))}
       <p className="text-[11.5px] text-muted">Set a line to 0 to remove it.</p>
@@ -387,7 +421,7 @@ function ExpensesTab({ date }: { date: string }) {
 
   const columns: Column<ExpenseOut>[] = [
     { key: 'item', header: 'Item', render: (e) => <span className="font-medium">{e.item_name}</span> },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money value={n(e.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money exact value={n(e.amount)} bare /> },
     { key: 'method', header: 'Paid by', render: (e) => <span className="capitalize">{e.method}</span> },
     { key: 'boy', header: 'Delivery person', render: (e) => e.delivery_name ?? dash },
     { key: 'note', header: 'Note', render: (e) => <span className="text-muted">{e.note || '—'}</span> },
@@ -428,87 +462,6 @@ function ExpensesTab({ date }: { date: string }) {
   )
 }
 
-function ExpenseEditDialog({
-  expense,
-  onClose,
-  onDone,
-}: {
-  expense: ExpenseOut
-  onClose: () => void
-  onDone: () => Promise<unknown>
-}) {
-  const itemsQ = useListExpenseItemsV1ExpenseItemsGet({ active: 'all' })
-  const driversQ = useListUsersV1UsersGet({ role: 'delivery' })
-  const items = itemsQ.data?.status === 200 ? itemsQ.data.data : []
-  const drivers = driversQ.data?.status === 200 ? driversQ.data.data : []
-  const [date, setDate] = useState(expense.business_date)
-  const [itemId, setItemId] = useState(expense.item_id)
-  const [amount, setAmount] = useState(String(n(expense.amount)))
-  const [method, setMethod] = useState(expense.method)
-  const [deliveryId, setDeliveryId] = useState(expense.delivery_id ?? '')
-  const [note, setNote] = useState(expense.note ?? '')
-
-  return (
-    <EditDialog
-      open
-      title="Edit expense"
-      onClose={onClose}
-      onSave={async (reason) => {
-        const res = await asResult(
-          editExpenseV1ExpensesExpenseIdPut(expense.id, {
-            reason,
-            business_date: date,
-            item_id: itemId,
-            amount: Number(amount),
-            method,
-            note: note.trim() || null,
-            delivery_id: deliveryId || null,
-          } as never),
-        )
-        if (res.status === 204) await onDone()
-        return res
-      }}
-    >
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Date">
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <Field label="Amount ₹">
-          <Input type="number" min={0} className="num text-right" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <Field label="Item">
-          <Select value={itemId} onChange={(e) => setItemId(e.target.value)}>
-            {items.map((it) => (
-              <option key={it.id} value={it.id}>
-                {it.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Paid by">
-          <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="cash">Cash</option>
-            <option value="digital">Digital</option>
-          </Select>
-        </Field>
-      </div>
-      <Field label="Delivery person (optional)">
-        <Select value={deliveryId} onChange={(e) => setDeliveryId(e.target.value)}>
-          <option value="">—</option>
-          {drivers.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Note">
-        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-      </Field>
-    </EditDialog>
-  )
-}
-
 // ------------------------------------------------------------------ deposits
 
 function DepositsTab({ date }: { date: string }) {
@@ -528,7 +481,7 @@ function DepositsTab({ date }: { date: string }) {
         </span>
       ),
     },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (t) => <Money value={n(t.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (t) => <Money exact value={n(t.amount)} bare /> },
     { key: 'method', header: 'Method', render: (t) => <span className="capitalize">{t.method}</span> },
     { key: 'note', header: 'Note', render: (t) => <span className="text-muted">{t.note || '—'}</span> },
     {
@@ -542,6 +495,10 @@ function DepositsTab({ date }: { date: string }) {
             title="Made by a sale — edit that invoice"
           >
             From {t.note?.match(/invoice (.+)$/)?.[1] ? `invoice ${t.note.match(/invoice (.+)$/)![1]}` : 'a sale'}
+          </Link>
+        ) : t.source_kind === 'goods_returned' ? (
+          <Link to="/returns" className="text-[12px] font-medium text-navy hover:text-orange whitespace-nowrap" title="Goods sent back to a supplier — change the return">
+            From a return
           </Link>
         ) : t.dest_kind === 'purchase' ? (
           <Link
@@ -628,7 +585,13 @@ function TransferEditDialog({
         </Field>
       </div>
       <Field label="Method">
-        <Input value={method} onChange={(e) => setMethod(e.target.value)} maxLength={40} />
+        <Select aria-label="Method" value={method} onChange={(e) => setMethod(e.target.value)}>
+          {[...new Set([...METHODS, transfer.method])].map((m) => (
+            <option key={m} value={m}>
+              {m.charAt(0).toUpperCase() + m.slice(1)}
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label="Note">
         <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
@@ -666,12 +629,18 @@ function BalanceTab({ date }: { date: string }) {
       key: 'kind',
       header: 'Type',
       render: (b) => (
-        <span className={cn('font-medium', b.kind === 'repayment' ? 'text-ok' : 'text-bad')}>
-          {b.kind === 'repayment' ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}` : 'Owes'}
+        <span className={cn('font-medium', b.kind === 'repayment' || b.kind === 'return' ? 'text-ok' : 'text-bad')}>
+          {b.kind === 'repayment'
+            ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}`
+            : b.kind === 'write_off'
+              ? 'Bad debt'
+              : b.kind === 'return'
+                ? 'Goods returned'
+                : 'Owes'}
         </span>
       ),
     },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (b) => <Money value={n(b.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (b) => <Money exact value={n(b.amount)} bare /> },
     { key: 'note', header: 'Note', render: (b) => <span className="text-muted">{b.note || '—'}</span> },
     {
       key: 'actions',
@@ -680,7 +649,13 @@ function BalanceTab({ date }: { date: string }) {
         <RowActions
           onEdit={() => setEditing(b)}
           onDelete={() => setDeleting(b)}
-          lockedNote={b.invoice_no ? `From invoice ${b.invoice_no} — edit the invoice` : undefined}
+          lockedNote={
+            b.kind === 'return'
+              ? 'From a return — change it on the Goods Returned page'
+              : b.invoice_no
+                ? `From invoice ${b.invoice_no} — edit the invoice`
+                : undefined
+          }
         />
       ),
     },
@@ -747,11 +722,17 @@ function BalanceEditDialog({
   const [method, setMethod] = useState(entry.method ?? 'cash')
   const [note, setNote] = useState(entry.note ?? '')
   const repayment = entry.kind === 'repayment'
+  // Changed to UPI, or sent to another account: the bank has to be told about it.
+  const wasUpi = entry.method === 'upi'
+  const accountsQuery = useListBankAccountsV1BankAccountsGet({ active: 'true' }, { query: { enabled: repayment } })
+  const accounts: BankAccountOut[] = accountsQuery.data?.status === 200 ? accountsQuery.data.data : []
+  const [accountPick, setAccountPick] = useState<string | null>(null)
+  const upiAccount = accountPick ?? (wasUpi ? '' : (accounts[0]?.id ?? ''))
 
   return (
     <EditDialog
       open
-      title={`Edit ${repayment ? 'repayment' : 'charge'} · ${entry.party_name}`}
+      title={`Edit ${repayment ? 'repayment' : entry.kind === 'write_off' ? 'bad debt' : 'charge'} · ${entry.party_name}`}
       onClose={onClose}
       onSave={(reason) =>
         onSave({
@@ -759,6 +740,7 @@ function BalanceEditDialog({
           entry_date: date,
           amount: Number(amount),
           method: repayment ? method : null,
+          upi_account_id: repayment && method === 'upi' && upiAccount ? upiAccount : null,
           note: note.trim() || null,
         })
       }
@@ -776,6 +758,19 @@ function BalanceEditDialog({
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="upi">UPI</option>
+          </Select>
+        </Field>
+      ) : null}
+      {repayment && method === 'upi' ? (
+        <Field label="Went into">
+          <Select aria-label="UPI went into" value={upiAccount} onChange={(e) => setAccountPick(e.target.value)}>
+            <option value="">{wasUpi ? 'Same as before' : 'Keep in cashier box'}</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.bank_name} · {a.account_type}
+                {a.label ? ` (${a.label})` : ''}
+              </option>
+            ))}
           </Select>
         </Field>
       ) : null}

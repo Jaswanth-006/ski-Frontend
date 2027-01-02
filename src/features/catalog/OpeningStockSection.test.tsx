@@ -49,9 +49,9 @@ describe('OpeningStockSection', () => {
     expect(put[0]).toEqual({
       as_of: '2026-12-01',
       lines: [
-        { cylinder_type_id: 't14', accessory_id: null, condition: 'full', qty: 300 },
-        { cylinder_type_id: 't14', accessory_id: null, condition: 'empty', qty: 120 },
-        { cylinder_type_id: null, accessory_id: 'a1', condition: null, qty: 15 },
+        { cylinder_type_id: 't14', accessory_id: null, condition: 'full', qty: 300, unit_cost: null },
+        { cylinder_type_id: 't14', accessory_id: null, condition: 'empty', qty: 120, unit_cost: null },
+        { cylinder_type_id: null, accessory_id: 'a1', condition: null, qty: 15, unit_cost: null },
       ],
     })
     expect(await screen.findByText('Saved')).toBeInTheDocument()

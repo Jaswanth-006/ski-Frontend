@@ -58,11 +58,11 @@ export function ExpenseItemPage() {
         </span>
       ),
     },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (r) => <Money value={n(r.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (r) => <Money exact value={n(r.amount)} bare /> },
   ]
 
   const footer = data
-    ? ['Total', `${data.count} entr${data.count === 1 ? 'y' : 'ies'}`, '', '', <Money key="t" value={n(data.total)} bare />]
+    ? ['Total', `${data.count} entr${data.count === 1 ? 'y' : 'ies'}`, '', '', <Money exact key="t" value={n(data.total)} bare />]
     : undefined
 
   const exportCsv = () => {
@@ -114,7 +114,7 @@ export function ExpenseItemPage() {
           <div className="grid grid-cols-2 gap-3 px-[18px] pb-4 pt-3 sm:max-w-[420px]">
             <div className="rounded-[12px] border border-line bg-surface px-4 py-3">
               <div className="text-[11.5px] text-muted">Total spent</div>
-              <Money value={n(data.total)} className="font-display text-[18px] font-extrabold text-ink" />
+              <Money exact value={n(data.total)} className="font-display text-[18px] font-extrabold text-ink" />
             </div>
             <div className="rounded-[12px] border border-line bg-surface px-4 py-3">
               <div className="text-[11.5px] text-muted">Entries</div>

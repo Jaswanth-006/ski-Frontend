@@ -64,13 +64,13 @@ export function DepositLedgerPage() {
       key: 'in',
       header: 'In ₹',
       numeric: true,
-      render: (r) => (r.direction === 'in' ? <Money value={n(r.amount)} bare className="text-ok" /> : null),
+      render: (r) => (r.direction === 'in' ? <Money exact value={n(r.amount)} bare className="text-ok" /> : null),
     },
     {
       key: 'out',
       header: 'Out ₹',
       numeric: true,
-      render: (r) => (r.direction === 'out' ? <Money value={n(r.amount)} bare className="text-bad" /> : null),
+      render: (r) => (r.direction === 'out' ? <Money exact value={n(r.amount)} bare className="text-bad" /> : null),
     },
     ...(isBank
       ? [
@@ -79,7 +79,7 @@ export function DepositLedgerPage() {
             header: 'Balance ₹',
             numeric: true,
             render: (r: DepositLedgerRow) => (
-              <Money value={n(r.balance)} bare className={cn('font-semibold', n(r.balance) < 0 ? 'text-bad' : 'text-ink')} />
+              <Money exact value={n(r.balance)} bare className={cn('font-semibold', n(r.balance) < 0 ? 'text-bad' : 'text-ink')} />
             ),
           },
         ]
@@ -91,9 +91,9 @@ export function DepositLedgerPage() {
         'Total',
         `${rows.length} entr${rows.length === 1 ? 'y' : 'ies'}`,
         '',
-        <Money key="i" value={n(data.total_in)} bare />,
-        <Money key="o" value={n(data.total_out)} bare />,
-        ...(isBank ? [<Money key="c" value={n(data.closing)} bare />] : []),
+        <Money exact key="i" value={n(data.total_in)} bare />,
+        <Money exact key="o" value={n(data.total_out)} bare />,
+        ...(isBank ? [<Money exact key="c" value={n(data.closing)} bare />] : []),
       ]
     : undefined
 
@@ -167,7 +167,7 @@ export function DepositLedgerPage() {
             {tiles.map((t) => (
               <div key={t.label} className="rounded-[12px] border border-line bg-surface px-4 py-3">
                 <div className="text-[11.5px] text-muted">{t.label}</div>
-                <Money value={t.value} className={cn('font-display text-[18px] font-extrabold', t.tone ?? 'text-ink')} />
+                <Money exact value={t.value} className={cn('font-display text-[18px] font-extrabold', t.tone ?? 'text-ink')} />
               </div>
             ))}
           </div>
