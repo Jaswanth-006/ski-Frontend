@@ -4,9 +4,7 @@ Web dashboard for Ski — React 18 + TypeScript + Vite. The operations cockpit f
 owner and office staff. See the PRDs in the parent `IOC/` workspace: `00-MAIN-PRD`,
 `02-FRONTEND-PRD`, `04-IMPLEMENTATION-PLAN`.
 
-> **Status: Phase 0-A (Foundations — Repos & CI/CD).** Skeleton only: the app renders a
-> shell and CI runs lint → typecheck → test → build green. Router, role guards, the
-> generated API client (orval), and feature modules land in later phases.
+> **Status:** in use. Live setup, updates and backups are in the backend's `DEPLOYMENT.md`.
 
 ## Requirements
 - Node 22
@@ -25,7 +23,7 @@ npm run dev       # http://localhost:5173
 ## Quality gates (same as CI)
 ```bash
 npm run lint        # eslint
-npm run typecheck   # tsc --noEmit
+npm run typecheck   # tsc -b
 npm test            # vitest
 npm run build       # tsc -b && vite build
 ```
@@ -41,7 +39,13 @@ GitHub Environment. Until it's set, the step is a green no-op so `main` stays gr
 ## Layout
 ```
 src/
-  main.tsx         # entry
-  App.tsx          # Phase 0 shell
-  test/setup.ts    # jest-dom matchers for vitest
+  app/             # router
+  auth/            # login state, RoleGuard
+  api/generated/   # client made by `npm run gen:api` from openapi.yaml; never edit by hand
+  components/ui/   # button, card, input, modal, select
+  components/app/  # AppShell, DataTable, Money, StatusPill, ...
+  features/        # one folder per page
+  test/            # setup, and serve() to fake the API in tests
 ```
+
+After an API change, copy the backend's `openapi.yaml` here and run `npm run gen:api`.

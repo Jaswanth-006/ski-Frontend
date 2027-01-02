@@ -28,6 +28,7 @@ import { ReconcilePanel } from '@/components/app/ReconcilePanel'
 import { Reveal } from '@/components/app/Reveal'
 import { StatusPill } from '@/components/app/StatusPill'
 import { useAuthStore } from '@/state/auth'
+import { AlertStrip } from '@/features/alerts/AlertStrip'
 import { CollectionsChart } from './CollectionsChart'
 import { todayISO } from '@/lib/date'
 
@@ -149,6 +150,8 @@ export function DashboardPage() {
         </>
       }
     >
+      <AlertStrip />
+
       {/* KPI ROW */}
       <Reveal delay={0.02}>
         <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
@@ -193,14 +196,14 @@ export function DashboardPage() {
           />
           <KpiCard
             icon={<TrendingUp size={17} />}
-            label="Sales after expenses"
+            label="Profit today"
             value={netProfit ?? 0}
             prefix="₹"
             owner
             canViewValue={role === 'super_admin'}
             sub={
               <span>
-                sales −&nbsp;<Money value={Number(eod?.expenses_total ?? 0)} />&nbsp;expenses
+                after cylinder cost and&nbsp;<Money value={Number(eod?.expenses_total ?? 0)} />&nbsp;expenses
               </span>
             }
           />
@@ -268,15 +271,15 @@ export function DashboardPage() {
           <Reveal delay={0.1}>
             <ReconcilePanel
               status={reconciled ? 'ok' : 'warn'}
-              title={reconciled ? 'Cash tallied' : 'Cash mismatch'}
+              title={reconciled ? 'Sale notes tally' : 'Sale notes do not tally'}
               subtitle={
                 reconciled
-                  ? 'Counted matches expected to the rupee'
-                  : 'Counted cash differs from expected'
+                  ? 'Notes entered with the sales match their cash'
+                  : 'Notes entered with the sales differ from their cash'
               }
               rows={[
                 { label: 'Expected (cash sales)', value: <Money value={grossCash} /> },
-                { label: 'Counted (denominations)', value: <Money value={counted} /> },
+                { label: 'Notes entered', value: <Money value={counted} /> },
                 {
                   label: 'Variance',
                   value: <Money value={variance} />,

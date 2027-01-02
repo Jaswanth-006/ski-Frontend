@@ -137,7 +137,7 @@ describe('ReportsPage purchases and sales', () => {
 
   it('ends the sales report with profit or loss', async () => {
     show('sales')
-    expect(await screen.findByText('Purchases (ac4)')).toBeInTheDocument()
+    expect(await screen.findByText('Cost of the cylinders sold')).toBeInTheDocument()
     expect(screen.getByText('Loss')).toBeInTheDocument()
     expect(screen.queryByText('Profit')).not.toBeInTheDocument()
   })

@@ -1,6 +1,11 @@
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { RoleGuard } from '@/auth/RoleGuard'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { AccountingPage } from '@/features/accounting/AccountingPage'
+import { BankMatchingPage } from '@/features/bank-matching/BankMatchingPage'
+import { ChequesPage } from '@/features/cheques/ChequesPage'
+import { OwnerMoneyPage } from '@/features/owner-money/OwnerMoneyPage'
+import { AlertsPage } from '@/features/alerts/AlertsPage'
 import { AuditPage } from '@/features/audit/AuditPage'
 import { BalancePage } from '@/features/balance/BalancePage'
 import { BankingPage } from '@/features/banking/BankingPage'
@@ -10,6 +15,7 @@ import { CorrectionsPage } from '@/features/corrections/CorrectionsPage'
 import { DaySheetPage } from '@/features/day-sheet/DaySheetPage'
 import { DepositsPage } from '@/features/deposits/DepositsPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
+import { GstPage } from '@/features/gst/GstPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MonthSheetPage } from '@/features/month-sheet/MonthSheetPage'
 import { PeoplePage } from '@/features/people/PeoplePage'
@@ -91,6 +97,14 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/cheques"
+        element={
+          <RoleGuard allow={OFFICE_AND_OWNER}>
+            <ChequesPage />
+          </RoleGuard>
+        }
+      />
+      <Route
         path="/people"
         element={
           <RoleGuard allow={OFFICE_AND_OWNER}>
@@ -117,7 +131,48 @@ export function AppRoutes() {
         }
       />
 
+      <Route
+        path="/alerts"
+        element={
+          <RoleGuard allow={OFFICE_AND_OWNER}>
+            <AlertsPage />
+          </RoleGuard>
+        }
+      />
+
       {/* Owner-only */}
+      <Route
+        path="/accounting"
+        element={
+          <RoleGuard allow={OWNER_ONLY}>
+            <AccountingPage />
+          </RoleGuard>
+        }
+      />
+      <Route
+        path="/owner-money"
+        element={
+          <RoleGuard allow={OWNER_ONLY}>
+            <OwnerMoneyPage />
+          </RoleGuard>
+        }
+      />
+      <Route
+        path="/gst"
+        element={
+          <RoleGuard allow={OWNER_ONLY}>
+            <GstPage />
+          </RoleGuard>
+        }
+      />
+      <Route
+        path="/bank-matching"
+        element={
+          <RoleGuard allow={OWNER_ONLY}>
+            <BankMatchingPage />
+          </RoleGuard>
+        }
+      />
       <Route
         path="/catalog"
         element={

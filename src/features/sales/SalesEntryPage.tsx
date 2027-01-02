@@ -32,7 +32,9 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
+import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
+import { useSaveKey } from '@/lib/saveKey'
 
 const NOTES = [500, 200, 100, 50, 20, 10, 1]
 const today = todayISO
@@ -162,6 +164,9 @@ export function SalesEntryPage() {
   const reconciled = revenue > 0 && Math.abs(collected - revenue) < 0.005
   const difference = collected - revenue
   const invoice = invoiceNo.trim()
+  const onlineOver = lines.some((p) => num(onlineQty[p.cylinder_type_id]) > num(qty[p.cylinder_type_id]))
+  // The online part of an edited sale must be entered again; leaving it out would turn it into a due.
+  const onlineMissing = pendingOnline > 0 && Math.abs(onlineAmount - pendingOnline) >= 0.005
   const blocker =
     isEdit && editSale?.status === 'cancelled'
       ? 'This sale is already cancelled'
@@ -173,6 +178,10 @@ export function SalesEntryPage() {
           ? 'Select a customer'
           : !invoice
             ? 'Enter the invoice number'
+            : onlineOver
+              ? 'Online is more than the quantity'
+            : onlineMissing
+              ? 'Enter the online cylinders again'
             : !reconciled
               ? 'Payment is more than the sale'
               : isEdit && editReason.trim().length < 3
@@ -247,16 +256,16 @@ export function SalesEntryPage() {
   }
 
 
+  // One key per sale: pressing save again after a slow or lost answer never posts it twice.
+  const saveKey = useSaveKey()
   const createSale = useMutation({
     mutationFn: (body: object) =>
-      createSaleV1SalesPost(body as never, { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
+      createSaleV1SalesPost(body as never, saveKey.request),
   })
 
   const saveEdit = useMutation({
     mutationFn: (body: object) =>
-      editSaleV1SalesSaleIdEditPost(editId, body as never, {
-        headers: { 'Idempotency-Key': crypto.randomUUID() },
-      }),
+      editSaleV1SalesSaleIdEditPost(editId, body as never, saveKey.request),
   })
 
   const setExpense = (i: number, patch: Partial<ExpenseRow>) =>
@@ -299,20 +308,24 @@ export function SalesEntryPage() {
       upi_account_id: num(upi) > 0 && upiTo !== 'box' ? upiTo : null,
       online_vendor_id: onlineAmount > 0 && onlineTo ? onlineTo : null,
     }
-    const res = isEdit
-      ? await saveEdit.mutateAsync({ reason: editReason.trim(), sale: body })
-      : await createSale.mutateAsync(body)
+    let res
+    try {
+      res = isEdit
+        ? await saveEdit.mutateAsync({ reason: editReason.trim(), sale: body })
+        : await createSale.mutateAsync(body)
+    } catch {
+      return setResult({ ok: false, message: NO_ANSWER })
+    }
     const status = res.status as number
     if (status !== 201) {
       const detail = (res.data as { detail?: unknown })?.detail
       const flags =
         detail && typeof detail === 'object' && 'flags' in detail
           ? (detail as { flags: string[] }).flags.join('; ')
-          : typeof detail === 'string'
-            ? detail
-            : 'Could not post the sale.'
+          : detailOf(res.data, 'Could not post the sale.')
       return setResult({ ok: false, message: flags })
     }
+    saveKey.renew()
 
     if (isEdit) {
       await queryClient.invalidateQueries()
@@ -382,10 +395,17 @@ export function SalesEntryPage() {
               Back to invoices
             </Link>
           </div>
-          {pendingOnline > 0 ? (
+          {onlineMissing ? (
             <p className="px-[18px] pb-3 text-[12px] text-warn">
               This sale had <Money value={pendingOnline} /> billed online — enter the online
-              cylinders again on each line.
+              cylinders again on each line.{' '}
+              <button
+                type="button"
+                className="font-semibold underline underline-offset-2 hover:text-ink"
+                onClick={() => setPendingOnline(0)}
+              >
+                The online amount was wrong, use what I entered
+              </button>
             </p>
           ) : null}
         </Card>

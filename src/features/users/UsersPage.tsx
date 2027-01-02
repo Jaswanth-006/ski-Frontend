@@ -11,6 +11,7 @@ import {
   useUpdateUserV1UsersUserIdPatch,
 } from '@/api/generated/users/users'
 import type { UserOut } from '@/api/generated/model'
+import { ResetPassword } from './ResetPassword'
 import { AppShell } from '@/components/app/AppShell'
 import { DataTable, type Column } from '@/components/app/DataTable'
 import { StatusPill } from '@/components/app/StatusPill'
@@ -47,6 +48,7 @@ function RoleBadge({ role }: { role: string }) {
 export function UsersPage() {
   const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = useState(false)
+  const [resetFor, setResetFor] = useState<UserOut | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { user: me } = useAuth()
 
@@ -91,14 +93,19 @@ export function UsersPage() {
         u.id === me?.id ? (
           <span className="text-[12px] text-muted px-3">You</span>
         ) : (
-        <Button
-          variant="ghost"
-          className="h-8 px-3 text-[12px]"
-          disabled={patchMutation.isPending}
-          onClick={() => toggleActive(u)}
-        >
-          {u.is_active ? 'Deactivate' : 'Reactivate'}
-        </Button>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => setResetFor(u)}>
+              New password
+            </Button>
+            <Button
+              variant="ghost"
+              className="h-8 px-3 text-[12px]"
+              disabled={patchMutation.isPending}
+              onClick={() => toggleActive(u)}
+            >
+              {u.is_active ? 'Deactivate' : 'Reactivate'}
+            </Button>
+          </div>
         ),
     },
   ]
@@ -143,6 +150,7 @@ export function UsersPage() {
           }}
         />
       </Modal>
+      {resetFor ? <ResetPassword user={resetFor} onClose={() => setResetFor(null)} /> : null}
     </AppShell>
   )
 }

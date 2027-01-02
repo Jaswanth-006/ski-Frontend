@@ -39,7 +39,14 @@ describe('RoleGuard', () => {
   beforeEach(() => useAuthStore.getState().clear())
 
   it('redirects to /login when not authenticated', () => {
-    mockAuth = { user: null, role: null, isAuthenticated: false, isLoading: false, logout: vi.fn() }
+    mockAuth = {
+      user: null,
+      role: null,
+      isAuthenticated: false,
+      isLoading: false,
+      isServerDown: false,
+      logout: vi.fn(),
+    }
     renderGuarded('/secret')
     expect(screen.getByText('login screen')).toBeInTheDocument()
   })
@@ -51,6 +58,7 @@ describe('RoleGuard', () => {
       role: 'office_admin',
       isAuthenticated: true,
       isLoading: false,
+      isServerDown: false,
       logout: vi.fn(),
     }
     renderGuarded('/secret', ['super_admin'])
@@ -65,9 +73,25 @@ describe('RoleGuard', () => {
       role: 'super_admin',
       isAuthenticated: true,
       isLoading: false,
+      isServerDown: false,
       logout: vi.fn(),
     }
     renderGuarded('/secret', ['super_admin'])
     expect(screen.getByText('secret content')).toBeInTheDocument()
+  })
+
+  it('stays on the page while the server is down', () => {
+    useAuthStore.setState({ accessToken: 't', refreshToken: 'r' })
+    mockAuth = {
+      user: null,
+      role: null,
+      isAuthenticated: false,
+      isLoading: false,
+      isServerDown: true,
+      logout: vi.fn(),
+    }
+    renderGuarded('/secret')
+    expect(screen.getByText(/can’t reach the server/i)).toBeInTheDocument()
+    expect(screen.queryByText('login screen')).not.toBeInTheDocument()
   })
 })
