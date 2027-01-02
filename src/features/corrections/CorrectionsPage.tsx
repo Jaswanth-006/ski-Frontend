@@ -10,14 +10,12 @@ import {
   deleteTransferV1TransfersTransferIdDeletePost,
   editCustomerBalanceV1CustomerBalancesEntryIdPut,
   editDeliveryBalanceV1DeliveryBalancesEntryIdPut,
-  editExpenseV1ExpensesExpenseIdPut,
   editStockEntryV1StockEntriesEntryIdPut,
   editTransferV1TransfersTransferIdPut,
   useListBalanceEntriesV1BalanceEntriesGet,
   useListStockEntriesV1StockEntriesGet,
 } from '@/api/generated/corrections/corrections'
 import { useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
-import { useListExpenseItemsV1ExpenseItemsGet } from '@/api/generated/catalog/catalog'
 import { useListExpensesV1ExpensesGet } from '@/api/generated/expenses/expenses'
 import type {
   BalanceEntryOut,
@@ -27,7 +25,6 @@ import type {
   VendorOut,
 } from '@/api/generated/model'
 import { useListTransfersV1TransfersGet } from '@/api/generated/transfers/transfers'
-import { useListUsersV1UsersGet } from '@/api/generated/users/users'
 import { AppShell } from '@/components/app/AppShell'
 import { DataTable, type Column } from '@/components/app/DataTable'
 import { Money } from '@/components/app/Money'
@@ -36,8 +33,9 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/date'
+import { ExpenseEditDialog } from './ExpenseEditDialog'
 import { InvoicesTab } from './InvoicesTab'
-import { DeleteDialog, EditDialog, Field, RowActions, type ApiResult } from './shared'
+import { asResult, DeleteDialog, EditDialog, Field, RowActions, type ApiResult } from './shared'
 
 type Tab = 'invoices' | 'purchase' | 'expenses' | 'deposits' | 'balance'
 const TABS: { key: Tab; label: string }[] = [
@@ -138,10 +136,6 @@ function Listing<T>({
 function useRefresh() {
   const qc = useQueryClient()
   return () => qc.invalidateQueries()
-}
-
-function asResult(p: Promise<{ status: number; data: unknown }>): Promise<ApiResult> {
-  return p
 }
 
 // ------------------------------------------------------------------ purchase
@@ -269,6 +263,8 @@ function PurchaseEdit({
   // The purchase amount (taken from a vendor's balance); older entries had a payment instead.
   const initialCost = entry.purchase_vendor_id ? String(Number(entry.payment_amount ?? 0)) : ''
   const [cost, setCost] = useState(initialCost)
+  const initialGst = String(Number(entry.purchase_gst_amount ?? 0))
+  const [gst, setGst] = useState(initialGst)
   const vendorsQuery = useListVendorsV1VendorsGet({ active: 'true' }, { query: { enabled: entry.kind === 'ac4' } })
   const vendors: VendorOut[] = vendorsQuery.data?.status === 200 ? vendorsQuery.data.data : []
   const [vendorPick, setVendorPick] = useState('')
@@ -297,7 +293,7 @@ function PurchaseEdit({
           .filter((l) => l.qty > 0)
         if (lines.length === 0)
           return { status: 400, data: { detail: 'Every line is 0 — use Delete instead.' } }
-        const costChanged = entry.kind === 'ac4' && cost.trim() !== initialCost
+        const costChanged = entry.kind === 'ac4' && (cost.trim() !== initialCost || (Number(gst) || 0) !== Number(initialGst))
         const res = await asResult(
           editStockEntryV1StockEntriesEntryIdPut(entry.entry_id, {
             reason,
@@ -305,7 +301,11 @@ function PurchaseEdit({
             invoice_no: entry.kind === 'ac4' ? invoice.trim() || null : null,
             lines,
             ...(costChanged
-              ? { purchase_amount: Number(cost) || 0, purchase_vendor_id: vendorId || null }
+              ? {
+                  purchase_amount: Number(cost) || 0,
+                  purchase_gst_amount: Number(gst) || 0,
+                  purchase_vendor_id: vendorId || null,
+                }
               : {}),
           } as never),
         )
@@ -324,7 +324,7 @@ function PurchaseEdit({
         ) : null}
       </div>
       {entry.kind === 'ac4' ? (
-        <div className="grid grid-cols-[140px_1fr] gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Purchase amount ₹">
             <Input
               type="number"
@@ -335,16 +335,28 @@ function PurchaseEdit({
               onChange={(e) => setCost(e.target.value)}
             />
           </Field>
-          <Field label="Taken from the money with">
-            <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
-              {vendors.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
-                </option>
-              ))}
-            </Select>
+          <Field label="GST in it ₹">
+            <Input
+              type="number"
+              min={0}
+              className="num text-right"
+              aria-label="Correct GST in the purchase"
+              value={gst}
+              onChange={(e) => setGst(e.target.value)}
+            />
           </Field>
         </div>
+      ) : null}
+      {entry.kind === 'ac4' ? (
+        <Field label="Taken from the money with">
+          <Select value={vendorId} onChange={(e) => setVendorPick(e.target.value)}>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name} — balance ₹{Number(v.balance).toLocaleString('en-IN')}
+              </option>
+            ))}
+          </Select>
+        </Field>
       ) : null}
       {entry.lines.map((l, i) => (
         <div key={i} className="grid grid-cols-[1fr_90px] gap-2 items-end">
@@ -425,87 +437,6 @@ function ExpensesTab({ date }: { date: string }) {
         }}
       />
     </>
-  )
-}
-
-function ExpenseEditDialog({
-  expense,
-  onClose,
-  onDone,
-}: {
-  expense: ExpenseOut
-  onClose: () => void
-  onDone: () => Promise<unknown>
-}) {
-  const itemsQ = useListExpenseItemsV1ExpenseItemsGet({ active: 'all' })
-  const driversQ = useListUsersV1UsersGet({ role: 'delivery' })
-  const items = itemsQ.data?.status === 200 ? itemsQ.data.data : []
-  const drivers = driversQ.data?.status === 200 ? driversQ.data.data : []
-  const [date, setDate] = useState(expense.business_date)
-  const [itemId, setItemId] = useState(expense.item_id)
-  const [amount, setAmount] = useState(String(n(expense.amount)))
-  const [method, setMethod] = useState(expense.method)
-  const [deliveryId, setDeliveryId] = useState(expense.delivery_id ?? '')
-  const [note, setNote] = useState(expense.note ?? '')
-
-  return (
-    <EditDialog
-      open
-      title="Edit expense"
-      onClose={onClose}
-      onSave={async (reason) => {
-        const res = await asResult(
-          editExpenseV1ExpensesExpenseIdPut(expense.id, {
-            reason,
-            business_date: date,
-            item_id: itemId,
-            amount: Number(amount),
-            method,
-            note: note.trim() || null,
-            delivery_id: deliveryId || null,
-          } as never),
-        )
-        if (res.status === 204) await onDone()
-        return res
-      }}
-    >
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Date">
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <Field label="Amount ₹">
-          <Input type="number" min={0} className="num text-right" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <Field label="Item">
-          <Select value={itemId} onChange={(e) => setItemId(e.target.value)}>
-            {items.map((it) => (
-              <option key={it.id} value={it.id}>
-                {it.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Paid by">
-          <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="cash">Cash</option>
-            <option value="digital">Digital</option>
-          </Select>
-        </Field>
-      </div>
-      <Field label="Delivery person (optional)">
-        <Select value={deliveryId} onChange={(e) => setDeliveryId(e.target.value)}>
-          <option value="">—</option>
-          {drivers.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Note">
-        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-      </Field>
-    </EditDialog>
   )
 }
 
@@ -667,7 +598,11 @@ function BalanceTab({ date }: { date: string }) {
       header: 'Type',
       render: (b) => (
         <span className={cn('font-medium', b.kind === 'repayment' ? 'text-ok' : 'text-bad')}>
-          {b.kind === 'repayment' ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}` : 'Owes'}
+          {b.kind === 'repayment'
+            ? `Repaid · ${(b.method ?? 'cash').toUpperCase()}`
+            : b.kind === 'write_off'
+              ? 'Bad debt'
+              : 'Owes'}
         </span>
       ),
     },
@@ -751,7 +686,7 @@ function BalanceEditDialog({
   return (
     <EditDialog
       open
-      title={`Edit ${repayment ? 'repayment' : 'charge'} · ${entry.party_name}`}
+      title={`Edit ${repayment ? 'repayment' : entry.kind === 'write_off' ? 'bad debt' : 'charge'} · ${entry.party_name}`}
       onClose={onClose}
       onSave={(reason) =>
         onSave({

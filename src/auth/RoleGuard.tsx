@@ -16,10 +16,13 @@ interface RoleGuardProps {
  */
 export function RoleGuard({ allow, children }: RoleGuardProps) {
   const accessToken = useAuthStore((s) => s.accessToken)
-  const { user, role, isLoading } = useAuth()
+  const { user, role, isLoading, isServerDown } = useAuth()
 
   if (!accessToken) return <Navigate to="/login" replace />
   if (isLoading) return <FullScreenLoader />
+  // Stay on this page: it opens by itself when the server answers again.
+  if (!user && isServerDown)
+    return <FullScreenLoader label="Can’t reach the server. Trying again…" />
   if (!user) return <Navigate to="/login" replace />
   if (allow && (!role || !allow.includes(role))) return <Navigate to="/" replace />
 

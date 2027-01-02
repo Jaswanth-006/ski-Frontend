@@ -22,6 +22,11 @@ const n = (v: string | number | undefined) => Number(v ?? 0)
 const isSale = (r: Row) => r.kind === 'sale'
 const owed = (v: string | number | undefined) => (n(v) > 0 ? 'text-bad' : undefined)
 
+const NAMES: Record<string, string> = { repayment: 'Repaid', write_off: 'Bad debt' }
+const nameOf = (r: Row) => NAMES[r.kind] ?? 'Charge'
+/** What the line took off the balance, or null when it added to it. */
+const settled = (r: Row) => (r.kind === 'repayment' ? r.repaid : r.kind === 'write_off' ? r.written_off : null)
+
 /** Amount cell: blank on lines where the column doesn't apply. */
 function Amt({ v, show }: { v: string | undefined; show: boolean }) {
   return show ? <Money value={n(v)} bare /> : null
@@ -57,7 +62,7 @@ export function DeliveryStatementPage() {
                 r.kind === 'repayment' ? 'bg-okbg text-ok' : 'bg-warnbg text-warn',
               )}
             >
-              {r.kind === 'repayment' ? 'Repaid' : 'Charge'}
+              {nameOf(r)}
             </span>
             {r.note ? <span className="text-muted text-[12px]">{r.note}</span> : null}
           </span>
@@ -82,16 +87,16 @@ export function DeliveryStatementPage() {
     },
     {
       key: 'repaid',
-      header: 'Repaid ₹',
+      header: 'Repaid / settled ₹',
       numeric: true,
-      render: (r) => (r.kind === 'repayment' ? <Money value={n(r.repaid)} bare className="text-ok" /> : null),
+      render: (r) => (settled(r) == null ? null : <Money value={n(settled(r) ?? 0)} bare className="text-ok" />),
     },
     {
       key: 'balance',
       header: 'Balance ₹',
       numeric: true,
       render: (r) =>
-        r.kind === 'repayment' ? null : <Money value={n(r.balance)} bare className={owed(r.balance)} />,
+        settled(r) != null ? null : <Money value={n(r.balance)} bare className={owed(r.balance)} />,
     },
   ]
 
@@ -106,7 +111,7 @@ export function DeliveryStatementPage() {
         <Money key="u" value={n(data.total_upi)} bare />,
         <Money key="o" value={n(data.total_online)} bare />,
         <Money key="e" value={n(data.total_expenses)} bare />,
-        <Money key="r" value={n(data.total_repaid)} bare />,
+        <Money key="r" value={n(data.total_repaid) + n(data.total_written_off)} bare />,
         <Money key="b" value={n(data.total_balance)} bare className={owed(data.total_balance)} />,
       ]
     : undefined
@@ -114,10 +119,10 @@ export function DeliveryStatementPage() {
   const exportCsv = () => {
     if (!data) return
     const label = (r: DeliveryLedgerRow) =>
-      r.kind === 'sale' ? (r.invoice_no ?? '') : `${r.kind === 'repayment' ? 'Repaid' : 'Charge'}${r.note ? ` - ${r.note}` : ''}`
+      r.kind === 'sale' ? (r.invoice_no ?? '') : `${nameOf(r)}${r.note ? ` - ${r.note}` : ''}`
     downloadCsv(
       `${data.delivery_name.replace(/\s+/g, '_')}_${start}_${end}`,
-      ['Date', 'Invoice', 'Qty', 'Empty', 'Amount', 'Cash', 'UPI', 'Online', 'Route expenses', 'Repaid', 'Balance'],
+      ['Date', 'Invoice', 'Qty', 'Empty', 'Amount', 'Cash', 'UPI', 'Online', 'Route expenses', 'Repaid or settled', 'Balance'],
       [
         ...data.rows.map((r) => [
           ddmmyyyy(r.entry_date),
@@ -129,8 +134,8 @@ export function DeliveryStatementPage() {
           r.kind === 'sale' ? (r.upi ?? '') : '',
           r.kind === 'sale' ? (r.online ?? '') : '',
           r.kind === 'sale' ? (r.expenses ?? '') : '',
-          r.kind === 'repayment' ? (r.repaid ?? '') : '',
-          r.kind === 'repayment' ? '' : r.balance,
+          settled(r) ?? '',
+          settled(r) != null ? '' : r.balance,
         ]),
         [
           'Total',
@@ -142,7 +147,7 @@ export function DeliveryStatementPage() {
           data.total_upi,
           data.total_online,
           data.total_expenses,
-          data.total_repaid,
+          (n(data.total_repaid) + n(data.total_written_off)).toFixed(2),
           data.total_balance,
         ],
       ],

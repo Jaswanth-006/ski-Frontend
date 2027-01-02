@@ -11,6 +11,10 @@ export interface ApiResult {
   data: unknown
 }
 
+export function asResult(p: Promise<{ status: number; data: unknown }>): Promise<ApiResult> {
+  return p
+}
+
 const ok = (r: ApiResult) => r.status >= 200 && r.status < 300
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

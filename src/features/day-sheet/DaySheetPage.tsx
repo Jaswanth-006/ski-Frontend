@@ -3,8 +3,6 @@ import { Download, Loader2, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  getGetDaySheetV1DaySheetOnDateGetQueryKey,
-  useCloseDayV1DaySheetOnDateClosePost,
   useReopenDayV1DaySheetOnDateReopenPost,
   useGetDaySheetV1DaySheetOnDateGet,
 } from '@/api/generated/day-sheet/day-sheet'
@@ -18,6 +16,7 @@ import { StatusPill } from '@/components/app/StatusPill'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { CashCount, CloseDayDialog } from './CloseDay'
 import { todayISO } from '@/lib/date'
 
 const today = todayISO
@@ -30,7 +29,7 @@ export function DaySheetPage() {
   const [downloading, setDownloading] = useState(false)
 
   const sheetQuery = useGetDaySheetV1DaySheetOnDateGet(date)
-  const closeMutation = useCloseDayV1DaySheetOnDateClosePost()
+  const [closing, setClosing] = useState(false)
   const reopenMutation = useReopenDayV1DaySheetOnDateReopenPost()
   const { role } = useAuth()
   const isOwner = role === 'super_admin'
@@ -40,14 +39,10 @@ export function DaySheetPage() {
   const rows: DaySheetRow[] = sheet?.rows ?? []
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: getGetDaySheetV1DaySheetOnDateGetQueryKey(date) })
+    queryClient.invalidateQueries()
 
   const reopenDay = async () => {
     const res = await reopenMutation.mutateAsync({ onDate: date })
-    if (res.status === 200) await invalidate()
-  }
-  const closeDay = async () => {
-    const res = await closeMutation.mutateAsync({ onDate: date })
     if (res.status === 200) await invalidate()
   }
   // Direct .xlsx download — no worker/object storage needed (streams from the API).
@@ -117,7 +112,7 @@ export function DaySheetPage() {
           title="Day sheet"
           hint="Per delivery person"
           right={
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 w-[150px]" />
               {sheet?.is_closed ? (
                 <StatusPill variant="warn" size="sm">
@@ -133,8 +128,8 @@ export function DaySheetPage() {
                 {downloading ? 'Preparing…' : 'Export'}
               </Button>
               {!sheet?.is_closed ? (
-                <Button variant="primary" className="h-9" onClick={closeDay} disabled={closeMutation.isPending}>
-                  {closeMutation.isPending ? 'Closing…' : 'Close day'}
+                <Button variant="primary" className="h-9" onClick={() => setClosing(true)} disabled={!sheet}>
+                  Close day
                 </Button>
               ) : isOwner ? (
                 <Button variant="ghost" className="h-9" onClick={reopenDay} disabled={reopenMutation.isPending}>
@@ -182,6 +177,10 @@ export function DaySheetPage() {
         ) : null}
       </Card>
 
+      {sheet?.is_closed ? <CashCount sheet={sheet} /> : null}
+      {closing && sheet ? (
+        <CloseDayDialog sheet={sheet} onClose={() => setClosing(false)} onDone={invalidate} />
+      ) : null}
       {sheet ? <AgencyExpenses sheet={sheet} /> : null}
     </AppShell>
   )
@@ -200,7 +199,7 @@ function AgencyExpenses({ sheet }: { sheet: DaySheetOut }) {
         <DataTable
           columns={[
             { key: 'item', header: 'Item', render: (e) => <span className="font-medium text-ink">{e.item_name}</span> },
-            { key: 'method', header: 'Paid', render: (e) => (e.method === 'cash' ? 'Cash (box)' : 'Digital') },
+            { key: 'method', header: 'Paid', render: (e) => (e.method === 'cash' ? 'Cash (box)' : 'Digital / bank') },
             { key: 'note', header: 'Note', render: (e) => <span className="text-muted">{e.note || '—'}</span> },
             { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money value={Number(e.amount)} bare /> },
           ]}

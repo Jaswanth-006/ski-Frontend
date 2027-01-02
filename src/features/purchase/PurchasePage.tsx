@@ -54,6 +54,7 @@ export function PurchasePage() {
   const [invoice, setInvoice] = useState('')
   // What the purchase cost, taken from the vendor's balance (blank = not known yet).
   const [payAmount, setPayAmount] = useState('')
+  const [payGst, setPayGst] = useState('') // the GST inside that amount, to be claimed
   const [payVendor, setPayVendor] = useState('')
   // After a save: how much was taken and what is left.
   const [notice, setNotice] = useState<string | null>(null)
@@ -144,14 +145,18 @@ export function PurchasePage() {
   }
 
   const paying = num(payAmount) > 0
-  const payBlocked = paying && !vendorId ? 'Pick the vendor whose balance pays for it' : null
+  const payBlocked = !paying
+    ? num(payGst) > 0 ? 'Enter the purchase amount too, not only its GST' : null
+    : !vendorId
+      ? 'Pick the vendor whose balance pays for it'
+      : num(payGst) >= num(payAmount) ? 'The GST must be less than the purchase amount' : null
 
   const recordAc4 = async (lines: Line[]) => {
     const res = await ac4Mutation.mutateAsync({
       data: {
         invoice_no: invoice.trim(),
         business_date: date,
-        purchase: paying ? { amount: num(payAmount), vendor_id: vendorId } : undefined,
+        purchase: paying ? { amount: num(payAmount), gst_amount: num(payGst), vendor_id: vendorId } : undefined,
         cylinders: lines
           .filter((l) => l.product.cylinderTypeId)
           .map((l) => ({ cylinder_type_id: l.product.cylinderTypeId!, qty: l.qty })),
@@ -170,6 +175,7 @@ export function PurchasePage() {
     )
     setInvoice('')
     setPayAmount('')
+    setPayGst('')
     await invalidate()
     return null
   }
@@ -249,6 +255,8 @@ export function PurchasePage() {
               setPayAmount(v)
               setNotice(null)
             }}
+            gst={payGst}
+            onGst={setPayGst}
             vendorId={vendorId}
             onVendor={setPayVendor}
             vendors={vendors}
@@ -521,6 +529,8 @@ function PurchasesOnDate({ date }: { date: string }) {
 function PurchaseCostBox({
   amount,
   onAmount,
+  gst,
+  onGst,
   vendorId,
   onVendor,
   vendors,
@@ -528,6 +538,8 @@ function PurchaseCostBox({
 }: {
   amount: string
   onAmount: (v: string) => void
+  gst: string
+  onGst: (v: string) => void
   vendorId: string
   onVendor: (v: string) => void
   vendors: VendorOut[]
@@ -554,6 +566,18 @@ function PurchaseCostBox({
             aria-label="Purchase amount"
             value={amount}
             onChange={(e) => onAmount(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className={label}>GST in it ₹ (from the bill)</label>
+          <Input
+            type="number"
+            min={0}
+            className="h-9 w-[140px] num text-right"
+            placeholder="0"
+            aria-label="GST in the purchase amount"
+            value={gst}
+            onChange={(e) => onGst(e.target.value)}
           />
         </div>
         <div className="flex-1 min-w-[220px]">
