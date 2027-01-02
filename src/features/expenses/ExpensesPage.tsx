@@ -3,19 +3,19 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useListExpenseItemsV1ExpenseItemsGet } from '@/api/generated/catalog/catalog'
 import {
-  getListExpensesV1ExpensesGetQueryKey,
   useCreateExpenseV1ExpensesPost,
   useListExpensesV1ExpensesGet,
 } from '@/api/generated/expenses/expenses'
 import { useListUsersV1UsersGet } from '@/api/generated/users/users'
 import type { ExpenseItemOut, ExpenseOut, UserOut } from '@/api/generated/model'
+import { PaidFromSelect, usePaidFrom } from './PaidFromSelect'
 import { AppShell } from '@/components/app/AppShell'
 import { Money } from '@/components/app/Money'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 import { useSaveKey } from '@/lib/saveKey'
 
@@ -27,6 +27,8 @@ export function ExpensesPage() {
   const [itemId, setItemId] = useState('')
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('cash')
+  const [picked, setPicked] = useState<string | null>(null)
+  const paidFrom = usePaidFrom(method, picked)
   const [note, setNote] = useState('')
   const [deliveryId, setDeliveryId] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -45,19 +47,25 @@ export function ExpensesPage() {
   const add = async () => {
     setError(null)
     if (!itemId || Number(amount) <= 0) return setError('Pick an item and a positive amount.')
-    const res = await createMutation.mutateAsync({
-      data: {
-        business_date: date,
-        item_id: itemId,
-        amount: Number(amount),
-        method,
-        note: note || undefined,
-        delivery_id: deliveryId || undefined,
-      },
-    })
+    let res
+    try {
+      res = await createMutation.mutateAsync({
+        data: {
+          business_date: date,
+          item_id: itemId,
+          amount: Number(amount),
+          method,
+          note: note || undefined,
+          delivery_id: deliveryId || undefined,
+          bank_account_id: paidFrom.accountId ?? undefined,
+        },
+      })
+    } catch {
+      return setError(NO_ANSWER)
+    }
     if (res.status === 201) {
       saveKey.renew()
-      await queryClient.invalidateQueries({ queryKey: getListExpensesV1ExpensesGetQueryKey({ date }) })
+      await queryClient.invalidateQueries()
       setAmount('')
       setNote('')
       setDeliveryId('')
@@ -69,7 +77,7 @@ export function ExpensesPage() {
   return (
     <AppShell title="Expenses" subtitle="Daily outflows">
       <Card>
-        <CardHeader title="Log an expense" hint="Posts to the cash ledger when paid by cash" />
+        <CardHeader title="Log an expense" hint="Cash comes out of the cashier box, digital out of the bank account you pick" />
         <div className="p-[18px] flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-[12.5px] text-muted mb-1">Date</label>
@@ -97,6 +105,14 @@ export function ExpensesPage() {
               <option value="digital">Digital</option>
             </Select>
           </div>
+          {method === 'digital' ? (
+            <div className="min-w-[180px]">
+              <label htmlFor="paid-from" className="block text-[12.5px] text-muted mb-1">
+                Paid from
+              </label>
+              <PaidFromSelect id="paid-from" className="h-9" paidFrom={paidFrom} onPick={setPicked} />
+            </div>
+          ) : null}
           <div className="min-w-[170px]">
             <label className="block text-[12.5px] text-muted mb-1">Delivery boy (optional)</label>
             <Select

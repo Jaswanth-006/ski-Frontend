@@ -259,6 +259,7 @@ function VendorsSection() {
   const [editing, setEditing] = useState<VendorOut | null>(null)
   const [name, setName] = useState('')
   const [opening, setOpening] = useState('')
+  const [weOwe, setWeOwe] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const vendors: VendorOut[] = listQuery.data?.status === 200 ? listQuery.data.data : []
@@ -268,10 +269,11 @@ function VendorsSection() {
     setError(null)
     if (!name.trim()) return setError('Enter a vendor name.')
     const openingValue = opening.trim() === '' ? 0 : Number(opening)
-    if (!(openingValue >= 0)) return setError('Amount paid so far cannot be negative.')
+    if (!(openingValue >= 0)) return setError('Enter the amount without a minus sign.')
+    const openingBalance = weOwe && openingValue > 0 ? -openingValue : openingValue
     const res = editing
-      ? await patchMutation.mutateAsync({ vendorId: editing.id, data: { name, opening_balance: openingValue } })
-      : await createMutation.mutateAsync({ data: { name, opening_balance: openingValue } })
+      ? await patchMutation.mutateAsync({ vendorId: editing.id, data: { name, opening_balance: openingBalance } })
+      : await createMutation.mutateAsync({ data: { name, opening_balance: openingBalance } })
     const status = res.status as number
     if (status === 200 || status === 201) {
       await invalidate()
@@ -289,7 +291,7 @@ function VendorsSection() {
 
   const columns: Column<VendorOut>[] = [
     { key: 'name', header: 'Vendor', render: (v) => v.name },
-    { key: 'opening', header: 'Paid before ₹', numeric: true, render: (v) => <Money value={Number(v.opening_balance)} bare /> },
+    { key: 'opening', header: 'At the start ₹', numeric: true, render: (v) => <Money value={Number(v.opening_balance)} bare /> },
     { key: 'paid', header: 'Paid here ₹', numeric: true, render: (v) => <Money value={Number(v.paid)} bare /> },
     { key: 'total', header: 'Total paid ₹', numeric: true, render: (v) => <Money value={Number(v.total_paid)} bare /> },
     { key: 'used', header: 'Purchases ₹', numeric: true, render: (v) => <Money value={Number(v.used)} bare /> },
@@ -305,7 +307,7 @@ function VendorsSection() {
       header: '',
       render: (v) => (
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => { setEditing(v); setName(v.name); setOpening(String(Number(v.opening_balance))); setError(null); setOpen(true) }}>Edit</Button>
+          <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => { setEditing(v); setName(v.name); setWeOwe(Number(v.opening_balance) < 0); setOpening(String(Math.abs(Number(v.opening_balance)))); setError(null); setOpen(true) }}>Edit</Button>
           <Button variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => toggle(v)}>
             {v.is_active ? 'Deactivate' : 'Reactivate'}
           </Button>
@@ -318,8 +320,8 @@ function VendorsSection() {
     <Card>
       <CardHeader
         title="Vendors"
-        hint="IOC, pipe supplier, … — total paid = paid before + paid here"
-        right={<Button variant="primary" className="h-9" onClick={() => { setEditing(null); setName(''); setOpening(''); setError(null); setOpen(true) }}><Plus size={16} /> Add vendor</Button>}
+        hint="IOC, pipe supplier, … — total paid = at the start + paid here; a minus balance is money we owe them"
+        right={<Button variant="primary" className="h-9" onClick={() => { setEditing(null); setName(''); setOpening(''); setWeOwe(false); setError(null); setOpen(true) }}><Plus size={16} /> Add vendor</Button>}
       />
       {vendors.length === 0 ? (
         <div className="py-12 text-center text-[13px] text-muted">No vendors yet.</div>
@@ -333,9 +335,13 @@ function VendorsSection() {
             <Input value={name} placeholder="IOC" onChange={(e) => setName(e.target.value)} />
           </div>
           <div>
-            <label className="block text-[13px] font-medium text-ink mb-1.5">Paid so far ₹ (opening)</label>
-            <Input type="number" value={opening} placeholder="0" onChange={(e) => setOpening(e.target.value)} className="num text-right" />
-            <p className="text-[11.5px] text-muted mt-1">Amount already paid to this vendor before using the app.</p>
+            <label htmlFor="v-side" className="block text-[13px] font-medium text-ink mb-1.5">When you started this app</label>
+            <Select id="v-side" className="mb-2" value={weOwe ? 'owe' : 'paid'} onChange={(e) => setWeOwe(e.target.value === 'owe')}>
+              <option value="paid">They had our money (paid in advance)</option>
+              <option value="owe">We owed them (goods taken on credit)</option>
+            </Select>
+            <label htmlFor="v-opening" className="block text-[13px] font-medium text-ink mb-1.5">Amount ₹</label>
+            <Input id="v-opening" type="number" min={0} value={opening} placeholder="0" onChange={(e) => setOpening(e.target.value)} className="num text-right" />
           </div>
           {error ? <div className="text-[12.5px] text-bad bg-badbg rounded-lg px-3 py-2">{error}</div> : null}
           <Button className="w-full" onClick={submit} disabled={createMutation.isPending || patchMutation.isPending}>

@@ -1,14 +1,19 @@
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useListAuditV1AuditGet } from '@/api/generated/audit/audit'
+import { listAuditV1AuditGet } from '@/api/generated/audit/audit'
 import type { AuditOut } from '@/api/generated/model'
 import { AppShell } from '@/components/app/AppShell'
+import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
+
+const PAGE = 100
 
 function fmt(ts: string): string {
   const d = new Date(ts)
   return d.toLocaleString(undefined, {
     day: '2-digit',
     month: 'short',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -17,19 +22,27 @@ function fmt(ts: string): string {
 function summarize(value: AuditOut['new_value']): string {
   if (!value) return '—'
   return Object.entries(value)
-    .map(([k, v]) => `${k}: ${String(v)}`)
+    .map(([k, v]) => `${k}: ${typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '—')}`)
     .join(', ')
 }
 
 export function AuditPage() {
-  const auditQuery = useListAuditV1AuditGet()
-  const envelope = auditQuery.data
-  const entries: AuditOut[] = envelope && envelope.status === 200 ? envelope.data : []
+  const auditQuery = useInfiniteQuery({
+    queryKey: ['/v1/audit', 'pages'],
+    initialPageParam: undefined as number | undefined,
+    queryFn: async ({ pageParam }) => {
+      const res = await listAuditV1AuditGet({ limit: PAGE, before_id: pageParam })
+      if (res.status !== 200) throw new Error('audit log not loaded')
+      return res.data
+    },
+    getNextPageParam: (last: AuditOut[]) => (last.length === PAGE ? last[last.length - 1].id : undefined),
+  })
+  const entries: AuditOut[] = auditQuery.data?.pages.flat() ?? []
 
   return (
     <AppShell title="Audit Log" subtitle="Every change — who, what, and when">
       <Card className="overflow-hidden">
-        <CardHeader title="Recent activity" hint={`${entries.length} entries`} />
+        <CardHeader title="Recent activity" hint={`${entries.length} shown`} />
         {auditQuery.isLoading ? (
           <div className="grid place-items-center py-14 text-muted">
             <Loader2 className="animate-spin text-orange" size={22} />
@@ -77,6 +90,17 @@ export function AuditPage() {
             </table>
           </div>
         )}
+        {auditQuery.hasNextPage ? (
+          <div className="flex justify-center py-3">
+            <Button
+              variant="ghost"
+              onClick={() => auditQuery.fetchNextPage()}
+              disabled={auditQuery.isFetchingNextPage}
+            >
+              {auditQuery.isFetchingNextPage ? 'Loading…' : 'Show older'}
+            </Button>
+          </div>
+        ) : null}
       </Card>
     </AppShell>
   )
