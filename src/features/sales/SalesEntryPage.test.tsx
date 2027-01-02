@@ -70,4 +70,52 @@ describe('SalesEntryPage', () => {
     expect(screen.getByLabelText('UPI went into')).toHaveValue('a1')
     expect(screen.getByText(/UPI goes to the bank account/)).toBeInTheDocument()
   })
+
+  it('sends the same key when saving again after no answer, so the sale is saved once', async () => {
+    const keys: (string | null)[] = []
+    const drivers = [{ id: 'd1', name: 'Ravi', phone: '1', role: 'delivery', is_active: true }]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          keys.push(new Headers(init.headers).get('Idempotency-Key'))
+          if (keys.length === 1) throw new TypeError('network')
+          return new Response('{}', { status: 201 })
+        }
+        if (url.includes('/v1/prices')) return new Response(JSON.stringify(prices), { status: 200 })
+        if (url.includes('/v1/users')) return new Response(JSON.stringify(drivers), { status: 200 })
+        return new Response('[]', { status: 200 })
+      }),
+    )
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SalesEntryPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const cylinder = await screen.findByRole('option', { name: /14.2 kg Domestic/ })
+    const picker = cylinder.parentElement!
+    fireEvent.change(picker, { target: { value: 't14' } })
+    const row = within(picker.parentElement!.parentElement!)
+    fireEvent.change(row.getByPlaceholderText('0'), { target: { value: '2' } })
+    fireEvent.click(row.getByRole('button', { name: /add/i }))
+    const boy = await screen.findByRole('option', { name: 'Ravi' })
+    fireEvent.change(boy.parentElement!, { target: { value: 'd1' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. 10452'), { target: { value: '77' } })
+
+    // More online than sold is stopped before it reaches the server.
+    fireEvent.change(screen.getByLabelText('14.2 kg Domestic online'), { target: { value: '3' } })
+    expect(screen.getByText('Online is more than the quantity')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('14.2 kg Domestic online'), { target: { value: '' } })
+
+    const save = screen.getByRole('button', { name: /move to day sheet/i })
+    fireEvent.click(save)
+    expect(await screen.findByText(/Could not reach the server/)).toBeInTheDocument()
+    fireEvent.click(save)
+    expect(await screen.findByText(/Sale 77 moved/)).toBeInTheDocument()
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
+  })
 })

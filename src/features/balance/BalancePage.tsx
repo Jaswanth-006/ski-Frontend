@@ -241,13 +241,14 @@ function BalancePanel({
     let remaining = 0
     return asc.map((e) => {
       const charge = e.kind === 'charge' ? Number(e.amount) : 0
-      const repayment = e.kind === 'repayment' ? Number(e.amount) : 0
+      // Payments, and goods brought back, and dues written off: all leave less to pay.
+      const repayment = e.kind === 'charge' ? 0 : Number(e.amount)
       remaining += charge - repayment
       return {
         entry_date: e.entry_date,
         charge,
         repayment,
-        method: e.kind === 'repayment' ? (e.method ?? 'cash') : null,
+        method: e.kind === 'charge' ? null : e.kind === 'repayment' ? (e.method ?? 'cash') : e.kind === 'return' ? 'goods returned' : 'bad debt',
         remaining,
         note: e.note ?? '',
       }
@@ -277,7 +278,7 @@ function BalancePanel({
     },
     {
       key: 'repay',
-      header: 'Given back ₹',
+      header: 'Given back / settled ₹',
       numeric: true,
       render: (r) =>
         r.repayment ? (
@@ -362,7 +363,7 @@ function BalancePanel({
                   <Money value={selected.charged} className="font-display font-bold text-ink" />
                 </div>
                 <div>
-                  <div className="text-[11px] text-muted">Given back</div>
+                  <div className="text-[11px] text-muted">Given back / settled</div>
                   <Money value={selected.repaid} className="font-display font-bold text-ok" />
                 </div>
                 <div>

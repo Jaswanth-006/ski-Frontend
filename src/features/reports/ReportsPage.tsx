@@ -132,8 +132,14 @@ export function ReportsPage() {
             ? [
                 [],
                 ['Sales', '', '', sales.amount],
-                ['Less purchases (ac4)', '', '', sales.purchases ?? ''],
+                ['Less goods returned', '', '', sales.returned ?? ''],
+                ['Less GST in the sales', '', '', sales.gst ?? ''],
+                ['Less cost of the cylinders sold', '', '', sales.cost_of_sales ?? ''],
+                ['Less damaged or lost stock', '', '', sales.stock_losses ?? ''],
                 ['Less expenses', '', '', sales.expenses ?? ''],
+                ['Less salaries', '', '', sales.salaries ?? ''],
+                ['Less bad debts and other costs', '', '', sales.other_costs ?? ''],
+                ['Add other income', '', '', sales.other_income ?? ''],
                 [Number(sales.profit) < 0 ? 'Loss' : 'Profit', '', '', sales.profit],
               ]
             : []),
@@ -353,6 +359,11 @@ export function ReportsPage() {
             }
           />
         )}
+        {tab === 'purchases' && purchases && Number(purchases.sent_back) ? (
+          <div className="border-t border-line px-[18px] py-2.5 text-[12.5px] text-muted">
+            Goods worth <Money value={Number(purchases.sent_back)} exact /> were sent back to suppliers. That is not taken off the total above.
+          </div>
+        ) : null}
         {tab === 'purchases' && purchases && purchases.missing_amount > 0 ? (
           <p className="px-[18px] py-3 text-[12.5px] text-warn border-t border-line">
             {purchases.missing_amount} {purchases.missing_amount === 1 ? 'entry has' : 'entries have'} no amount yet —
@@ -390,7 +401,7 @@ function salesFooter(s: SalesReportOut) {
   ]
 }
 
-/** Owner only: sales − ac4 purchases − expenses over the range. */
+/** Owner only: sales − what they cost − losses − expenses over the range, from the ledger. */
 function ProfitPanel({ sales }: { sales: SalesReportOut }) {
   const profit = Number(sales.profit)
   const loss = profit < 0
@@ -406,8 +417,14 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
     <div className="border-t border-line px-[18px] py-4 flex justify-end">
       <div className="w-full max-w-[360px] text-[13px]">
         {line('Sales', Number(sales.amount), '')}
-        {line('Purchases (ac4)', Number(sales.purchases ?? 0), '−')}
+        {Number(sales.returned ?? 0) ? line('Goods returned', Number(sales.returned), '−') : null}
+        {Number(sales.gst ?? 0) ? line('GST in the sales', Number(sales.gst), '−') : null}
+        {line('Cost of the cylinders sold', Number(sales.cost_of_sales ?? 0), '−')}
+        {Number(sales.stock_losses ?? 0) ? line('Damaged or lost stock', Number(sales.stock_losses), '−') : null}
         {line('Expenses', Number(sales.expenses ?? 0), '−')}
+        {Number(sales.salaries ?? 0) ? line('Salaries', Number(sales.salaries), '−') : null}
+        {Number(sales.other_costs ?? 0) ? line('Bad debts and other costs', Number(sales.other_costs), '−') : null}
+        {Number(sales.other_income ?? 0) ? line('Other income', Number(sales.other_income), '+') : null}
         <div
           className={cn(
             'mt-1 flex items-center justify-between gap-6 border-t border-line pt-2 font-display font-bold text-[15px]',
@@ -418,7 +435,8 @@ function ProfitPanel({ sales }: { sales: SalesReportOut }) {
           <Money value={Math.abs(profit)} bare />
         </div>
         <p className="mt-1.5 text-[11.5px] text-muted">
-          Purchases count on the day they were bought, so a short range can show a loss while stock is still unsold.
+          Only what the sold cylinders cost is taken off. Unsold stock (bought for{' '}
+          <Money value={Number(sales.purchases ?? 0)} /> in this period) is still yours, so it is not a loss.
         </p>
       </div>
     </div>

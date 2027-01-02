@@ -19,7 +19,7 @@ use the tokens.
 ```bash
 npm run dev         # local dev server
 npm run lint        # eslint
-npm run typecheck   # tsc --noEmit
+npm run typecheck   # tsc -b
 npm test            # vitest
 npm run build       # tsc -b && vite build
 ```
