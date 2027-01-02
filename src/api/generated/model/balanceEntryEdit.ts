@@ -7,6 +7,7 @@
  */
 import type { BalanceEntryEditAmount } from './balanceEntryEditAmount';
 import type { BalanceEntryEditMethod } from './balanceEntryEditMethod';
+import type { BalanceEntryEditUpiAccountId } from './balanceEntryEditUpiAccountId';
 import type { BalanceEntryEditNote } from './balanceEntryEditNote';
 
 export interface BalanceEntryEdit {
@@ -18,5 +19,6 @@ export interface BalanceEntryEdit {
   entry_date: string;
   amount: BalanceEntryEditAmount;
   method?: BalanceEntryEditMethod;
+  upi_account_id?: BalanceEntryEditUpiAccountId;
   note?: BalanceEntryEditNote;
 }

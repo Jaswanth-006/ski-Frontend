@@ -7,6 +7,7 @@ import {
   Smartphone,
   TrendingUp,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   useCollectionsV1AnalyticsCollectionsGet,
@@ -27,7 +28,7 @@ import { Money } from '@/components/app/Money'
 import { ReconcilePanel } from '@/components/app/ReconcilePanel'
 import { Reveal } from '@/components/app/Reveal'
 import { StatusPill } from '@/components/app/StatusPill'
-import { useAuthStore } from '@/state/auth'
+import { exportSheet } from '@/features/day-sheet/exportSheet'
 import { AlertStrip } from '@/features/alerts/AlertStrip'
 import { DailyChecklist } from '@/features/daily/DailyChecklist'
 import { CollectionsChart } from './CollectionsChart'
@@ -69,6 +70,7 @@ export function DashboardPage() {
     year: 'numeric',
   })
 
+  const [error, setError] = useState<string | null>(null)
   const eodQuery = useEodV1AnalyticsEodGet()
   const trendQuery = useCollectionsV1AnalyticsCollectionsGet({ days: 7 })
   const movementQuery = useCylinderMovementV1AnalyticsCylinderMovementGet()
@@ -85,7 +87,7 @@ export function DashboardPage() {
 
   const grossCash = Number(eod?.gross_cash ?? 0)
   // Physical notes on hand now (carried over, collected, repaid, paid out, deposited).
-  const handCash = Number(box?.hand_cash_closing ?? 0)
+  const handCash = box?.hand_cash_closing == null ? null : Number(box.hand_cash_closing)
   const upi = Number(eod?.upi_total ?? 0)
   const netProfit = eod?.net_profit != null ? Number(eod.net_profit) : null
   const salesTotal = Number(eod?.sales_total ?? 0)
@@ -116,20 +118,7 @@ export function DashboardPage() {
     total: rows.reduce((a, r) => a + Number(r.total), 0),
   }
 
-  const exportXlsx = async () => {
-    const base = import.meta.env.VITE_API_BASE_URL ?? ''
-    const token = useAuthStore.getState().accessToken
-    const res = await fetch(`${base}/v1/day-sheet/${date}/export.xlsx`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    if (!res.ok) return
-    const url = URL.createObjectURL(await res.blob())
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `day-sheet-${date}.xlsx`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
+  const exportXlsx = async () => setError(await exportSheet(date))
 
   return (
     <AppShell
@@ -151,6 +140,11 @@ export function DashboardPage() {
         </>
       }
     >
+      {error ? (
+        <div role="alert" className="rounded-lg bg-badbg px-3 py-2 text-[12.5px] text-bad">
+          {error}
+        </div>
+      ) : null}
       <AlertStrip />
       <DailyChecklist />
 
@@ -181,8 +175,9 @@ export function DashboardPage() {
           <KpiCard
             icon={<Banknote size={17} />}
             label="Cash in hand"
-            value={handCash}
+            value={handCash ?? 0}
             prefix="₹"
+            canViewValue={handCash !== null}
             sub={
               <StatusPill variant="ok" size="sm">
                 <Money value={grossCash} /> cash sales today
@@ -289,7 +284,7 @@ export function DashboardPage() {
                 },
                 {
                   label: 'Cashier closing',
-                  value: <Money value={Number(sheet?.cashier_closing ?? 0)} />,
+                  value: sheet && sheet.cashier_closing == null ? 'Count first' : <Money value={Number(sheet?.cashier_closing ?? 0)} />,
                   good: true,
                 },
               ]}

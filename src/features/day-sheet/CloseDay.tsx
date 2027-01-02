@@ -30,7 +30,7 @@ interface CloseDayDialogProps {
 export function CloseDayDialog({ sheet, onClose, onDone }: CloseDayDialogProps) {
   const close = useCloseDayV1DaySheetOnDateClosePost()
   const [counted, setCounted] = useState(sheet.counted_cash == null ? '' : String(Number(sheet.counted_cash)))
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(sheet.cash_note ?? '')
   const [error, setError] = useState<string | null>(null)
   // Hidden from the office until the notes are counted, so nobody types what the app shows.
   const expected = sheet.expected_cash == null ? null : Number(sheet.expected_cash)
@@ -43,7 +43,7 @@ export function CloseDayDialog({ sheet, onClose, onDone }: CloseDayDialogProps) 
     try {
       const res = await close.mutateAsync({
         onDate: sheet.business_date,
-        data: isCounted ? { counted_cash: Number(counted), note: note.trim() || null } : {},
+        data: isCounted ? { counted_cash: Number(counted), note: (difference !== 0 && note.trim()) || null } : {},
       })
       if (res.status !== 200) return setError(detailOf(res.data, 'Could not close the day.'))
       await onDone()

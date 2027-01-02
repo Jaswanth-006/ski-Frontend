@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 
 const keyOf = (r: Pick<OpeningStockRow, 'cylinder_type_id' | 'accessory_id' | 'condition'>) =>
@@ -109,14 +109,17 @@ export function OpeningStockSection() {
         accessory_id: r.accessory_id ?? null,
         condition: r.condition ?? null,
         qty: Math.max(0, Math.floor(Number(qty[keyOf(r)]) || 0)),
-        unit_cost: cost[keyOf(r)] ? Number(cost[keyOf(r)]) : undefined,
+        unit_cost: cost[keyOf(r)] ? Number(cost[keyOf(r)]) : null,
       }))
       .filter((l) => l.qty > 0)
-    const res = await save.mutateAsync({ data: { as_of: asOf ?? todayISO(), lines } })
-    if (res.status === 200) {
-      setSaved(true)
-      await queryClient.invalidateQueries()
-    } else setError(detailOf(res.data, 'Could not save the opening stock.'))
+    try {
+      const res = await save.mutateAsync({ data: { as_of: asOf ?? todayISO(), lines } })
+      if (res.status !== 200) return setError(detailOf(res.data, 'Could not save the opening stock.'))
+    } catch {
+      return setError(TRY_AGAIN)
+    }
+    setSaved(true)
+    await queryClient.invalidateQueries()
   }
 
   const th = 'px-[18px] py-2 text-left text-[11.5px] font-semibold uppercase tracking-wide text-muted'

@@ -84,7 +84,8 @@ export function PeoplePage() {
           }))
       : []
   const people = [...all.filter((p) => p.kind === kind), ...boys]
-  const owed = people.filter((p) => p.is_active).reduce((t, p) => t + Number(p.balance), 0)
+  // Money owed is owed, also by somebody no longer in use.
+  const owed = people.reduce((t, p) => t + Number(p.balance), 0)
 
   const createMutation = useCreatePersonV1PeoplePost()
   const patchMutation = useUpdatePersonV1PeoplePersonIdPatch()
@@ -175,25 +176,25 @@ export function PeoplePage() {
         </div>
       ),
     },
-    { key: 'opening', header: `${copy.opening} ₹`, numeric: true, render: (p) => <Money value={Number(p.opening_balance)} bare /> },
+    { key: 'opening', header: `${copy.opening} ₹`, numeric: true, render: (p) => <Money exact value={Number(p.opening_balance)} bare /> },
     {
       key: 'out',
       header: `${copy.out} ₹`,
       numeric: true,
-      render: (p) => <Money value={Number(p.given)} bare className={Number(p.given) ? '' : 'text-muted'} />,
+      render: (p) => <Money exact value={Number(p.given)} bare className={Number(p.given) ? '' : 'text-muted'} />,
     },
     {
       key: 'in',
       header: `${copy.in} ₹`,
       numeric: true,
-      render: (p) => <Money value={Number(p.received)} bare className={Number(p.received) ? '' : 'text-muted'} />,
+      render: (p) => <Money exact value={Number(p.received)} bare className={Number(p.received) ? '' : 'text-muted'} />,
     },
     {
       key: 'balance',
       header: `${copy.balance} ₹`,
       numeric: true,
       render: (p) => (
-        <Money
+        <Money exact
           value={Number(p.balance)}
           bare
           className={cn('font-display font-bold', Number(p.balance) > 0 ? (kind === 'debtor' ? 'text-bad' : 'text-warn') : 'text-ok')}
@@ -230,7 +231,7 @@ export function PeoplePage() {
       topbarActions={
         <div className="text-right">
           <div className="text-[11px] text-muted">{copy.total}</div>
-          <Money value={owed} className="font-display font-extrabold text-[16px] text-ink" />
+          <Money exact value={owed} className="font-display font-extrabold text-[16px] text-ink" />
         </div>
       }
     >

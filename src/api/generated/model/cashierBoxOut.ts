@@ -5,7 +5,13 @@
  * System of record for an LPG distributorship. See 01-BACKEND-PRD.
  * OpenAPI spec version: 0.1.0
  */
+import type { CashierBoxOutClosing } from './cashierBoxOutClosing';
+import type { CashierBoxOutHandCashClosing } from './cashierBoxOutHandCashClosing';
 
+/**
+ * For the office the closing figures stay hidden (None) until that day's notes are counted,
+so that the count is a real one.
+ */
 export interface CashierBoxOut {
   business_date: string;
   opening: string;
@@ -17,9 +23,9 @@ export interface CashierBoxOut {
   received?: string;
   other_in?: string;
   other_out?: string;
-  closing: string;
+  closing: CashierBoxOutClosing;
   hand_cash_opening: string;
   hand_cash_collected: string;
   hand_cash_repaid: string;
-  hand_cash_closing: string;
+  hand_cash_closing: CashierBoxOutHandCashClosing;
 }

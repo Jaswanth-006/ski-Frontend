@@ -15,10 +15,11 @@ import {
   useListBalanceEntriesV1BalanceEntriesGet,
   useListStockEntriesV1StockEntriesGet,
 } from '@/api/generated/corrections/corrections'
-import { useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
+import { useListBankAccountsV1BankAccountsGet, useListVendorsV1VendorsGet } from '@/api/generated/banking/banking'
 import { useListExpensesV1ExpensesGet } from '@/api/generated/expenses/expenses'
 import type {
   BalanceEntryOut,
+  BankAccountOut,
   ExpenseOut,
   StockEntryOut,
   TransferOut,
@@ -47,6 +48,7 @@ const TABS: { key: Tab; label: string }[] = [
 ]
 
 const n = (v: string | number | null | undefined) => Number(v ?? 0)
+const METHODS = ['cash', 'upi', 'transfer']
 const dash = <span className="text-muted">—</span>
 
 /** One place to correct any recorded entry. Every change needs a reason and is audited. */
@@ -192,7 +194,7 @@ function PurchaseTab({ date }: { date: string }) {
       render: (e) =>
         e.payment_amount != null ? (
           <span title={e.payment_label ?? undefined}>
-            <Money value={n(e.payment_amount)} bare />
+            <Money exact value={n(e.payment_amount)} bare />
           </span>
         ) : (
           <span className="text-muted">{e.kind === 'ac4' ? '—' : ''}</span>
@@ -297,7 +299,11 @@ function PurchaseEdit({
           return { status: 400, data: { detail: 'Every line is 0 — use Delete instead.' } }
         if (lines.some((l) => l.cost != null) && lines.some((l) => l.cost == null))
           return { status: 400, data: { detail: 'Type the bill amount of every item, or of none.' } }
-        const costChanged = entry.kind === 'ac4' && (cost.trim() !== initialCost || (Number(gst) || 0) !== Number(initialGst))
+        const costChanged = entry.kind === 'ac4' && (
+          cost.trim() !== initialCost ||
+          (Number(gst) || 0) !== Number(initialGst) ||
+          (Number(cost) > 0 && vendorId !== (entry.purchase_vendor_id ?? ''))
+        )
         const res = await asResult(
           editStockEntryV1StockEntriesEntryIdPut(entry.entry_id, {
             reason,
@@ -415,7 +421,7 @@ function ExpensesTab({ date }: { date: string }) {
 
   const columns: Column<ExpenseOut>[] = [
     { key: 'item', header: 'Item', render: (e) => <span className="font-medium">{e.item_name}</span> },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money value={n(e.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money exact value={n(e.amount)} bare /> },
     { key: 'method', header: 'Paid by', render: (e) => <span className="capitalize">{e.method}</span> },
     { key: 'boy', header: 'Delivery person', render: (e) => e.delivery_name ?? dash },
     { key: 'note', header: 'Note', render: (e) => <span className="text-muted">{e.note || '—'}</span> },
@@ -475,7 +481,7 @@ function DepositsTab({ date }: { date: string }) {
         </span>
       ),
     },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (t) => <Money value={n(t.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (t) => <Money exact value={n(t.amount)} bare /> },
     { key: 'method', header: 'Method', render: (t) => <span className="capitalize">{t.method}</span> },
     { key: 'note', header: 'Note', render: (t) => <span className="text-muted">{t.note || '—'}</span> },
     {
@@ -579,7 +585,13 @@ function TransferEditDialog({
         </Field>
       </div>
       <Field label="Method">
-        <Input value={method} onChange={(e) => setMethod(e.target.value)} maxLength={40} />
+        <Select aria-label="Method" value={method} onChange={(e) => setMethod(e.target.value)}>
+          {[...new Set([...METHODS, transfer.method])].map((m) => (
+            <option key={m} value={m}>
+              {m.charAt(0).toUpperCase() + m.slice(1)}
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label="Note">
         <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
@@ -628,7 +640,7 @@ function BalanceTab({ date }: { date: string }) {
         </span>
       ),
     },
-    { key: 'amount', header: 'Amount ₹', numeric: true, render: (b) => <Money value={n(b.amount)} bare /> },
+    { key: 'amount', header: 'Amount ₹', numeric: true, render: (b) => <Money exact value={n(b.amount)} bare /> },
     { key: 'note', header: 'Note', render: (b) => <span className="text-muted">{b.note || '—'}</span> },
     {
       key: 'actions',
@@ -710,6 +722,12 @@ function BalanceEditDialog({
   const [method, setMethod] = useState(entry.method ?? 'cash')
   const [note, setNote] = useState(entry.note ?? '')
   const repayment = entry.kind === 'repayment'
+  // Changed to UPI, or sent to another account: the bank has to be told about it.
+  const wasUpi = entry.method === 'upi'
+  const accountsQuery = useListBankAccountsV1BankAccountsGet({ active: 'true' }, { query: { enabled: repayment } })
+  const accounts: BankAccountOut[] = accountsQuery.data?.status === 200 ? accountsQuery.data.data : []
+  const [accountPick, setAccountPick] = useState<string | null>(null)
+  const upiAccount = accountPick ?? (wasUpi ? '' : (accounts[0]?.id ?? ''))
 
   return (
     <EditDialog
@@ -722,6 +740,7 @@ function BalanceEditDialog({
           entry_date: date,
           amount: Number(amount),
           method: repayment ? method : null,
+          upi_account_id: repayment && method === 'upi' && upiAccount ? upiAccount : null,
           note: note.trim() || null,
         })
       }
@@ -739,6 +758,19 @@ function BalanceEditDialog({
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="upi">UPI</option>
+          </Select>
+        </Field>
+      ) : null}
+      {repayment && method === 'upi' ? (
+        <Field label="Went into">
+          <Select aria-label="UPI went into" value={upiAccount} onChange={(e) => setAccountPick(e.target.value)}>
+            <option value="">{wasUpi ? 'Same as before' : 'Keep in cashier box'}</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.bank_name} · {a.account_type}
+                {a.label ? ` (${a.label})` : ''}
+              </option>
+            ))}
           </Select>
         </Field>
       ) : null}

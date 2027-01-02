@@ -11,7 +11,17 @@ export function AlertStrip() {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-ok/25 bg-okbg px-4 py-3 text-[13px] text-ink">
         <ShieldCheck size={18} className="shrink-0 text-ok" />
-        Nothing leaking. The books, cash and stock agree.
+        {data.open_old > 0 ? (
+          <span>
+            Nothing new to fix.{' '}
+            <Link to="/alerts" className="font-semibold underline underline-offset-2">
+              {data.open_old} from before you started
+            </Link>{' '}
+            can still be looked at.
+          </span>
+        ) : (
+          'Nothing leaking. The books, cash and stock agree.'
+        )}
       </div>
     )
   }

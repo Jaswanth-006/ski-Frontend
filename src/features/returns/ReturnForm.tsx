@@ -91,7 +91,7 @@ export function ReturnForm() {
     <Card>
       <CardHeader title="Enter a return" hint="Full cylinders only. Empties are counted in Sales Entry and Purchase." />
       <div className="flex flex-col gap-4 p-[18px]">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <Field label="What happened">
             <Select aria-label="What happened" value={partyKind} onChange={(e) => switchTo(e.target.value as ReturnInPartyKind)}>
               <option value="customer">A customer brought goods back</option>

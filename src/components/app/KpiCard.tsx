@@ -17,7 +17,7 @@ interface KpiCardProps {
   progress?: number
   /** Tags the metric as owner-only (shows the lock chip). */
   owner?: boolean
-  /** When false on an owner metric, the value is hidden (non-owner viewer). */
+  /** When false the value is hidden: not for this person, or not before the cash is counted. */
   canViewValue?: boolean
   className?: string
 }
@@ -35,7 +35,7 @@ export function KpiCard({
 }: KpiCardProps) {
   const reduceMotion = useReducedMotion()
   const count = useCountUp(value)
-  const showValue = !owner || canViewValue
+  const showValue = canViewValue
 
   return (
     <Card className={cn('p-4 pb-[14px] relative overflow-hidden', className)}>

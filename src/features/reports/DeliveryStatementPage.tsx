@@ -29,7 +29,7 @@ const settled = (r: Row) => (r.kind === 'repayment' ? r.repaid : r.kind === 'wri
 
 /** Amount cell: blank on lines where the column doesn't apply. */
 function Amt({ v, show }: { v: string | undefined; show: boolean }) {
-  return show ? <Money value={n(v)} bare /> : null
+  return show ? <Money exact value={n(v)} bare /> : null
 }
 
 export function DeliveryStatementPage() {
@@ -74,7 +74,7 @@ export function DeliveryStatementPage() {
       key: 'amount',
       header: 'Amount ₹',
       numeric: true,
-      render: (r) => (n(r.amount) > 0 ? <Money value={n(r.amount)} bare /> : null),
+      render: (r) => (n(r.amount) > 0 ? <Money exact value={n(r.amount)} bare /> : null),
     },
     { key: 'cash', header: 'Cash ₹', numeric: true, render: (r) => <Amt v={r.cash} show={isSale(r)} /> },
     { key: 'upi', header: 'UPI ₹', numeric: true, render: (r) => <Amt v={r.upi} show={isSale(r)} /> },
@@ -83,20 +83,20 @@ export function DeliveryStatementPage() {
       key: 'expenses',
       header: 'Route exp. ₹',
       numeric: true,
-      render: (r) => (isSale(r) && n(r.expenses) ? <Money value={n(r.expenses)} bare /> : null),
+      render: (r) => (isSale(r) && n(r.expenses) ? <Money exact value={n(r.expenses)} bare /> : null),
     },
     {
       key: 'repaid',
       header: 'Repaid / settled ₹',
       numeric: true,
-      render: (r) => (settled(r) == null ? null : <Money value={n(settled(r) ?? 0)} bare className="text-ok" />),
+      render: (r) => (settled(r) == null ? null : <Money exact value={n(settled(r) ?? 0)} bare className="text-ok" />),
     },
     {
       key: 'balance',
       header: 'Balance ₹',
       numeric: true,
       render: (r) =>
-        settled(r) != null ? null : <Money value={n(r.balance)} bare className={owed(r.balance)} />,
+        settled(r) != null ? null : <Money exact value={n(r.balance)} bare className={owed(r.balance)} />,
     },
   ]
 
@@ -106,13 +106,13 @@ export function DeliveryStatementPage() {
         '',
         data.total_qty,
         data.total_empty_qty,
-        <Money key="a" value={n(data.total_amount)} bare />,
-        <Money key="c" value={n(data.total_cash)} bare />,
-        <Money key="u" value={n(data.total_upi)} bare />,
-        <Money key="o" value={n(data.total_online)} bare />,
-        <Money key="e" value={n(data.total_expenses)} bare />,
-        <Money key="r" value={n(data.total_repaid) + n(data.total_written_off)} bare />,
-        <Money key="b" value={n(data.total_balance)} bare className={owed(data.total_balance)} />,
+        <Money exact key="a" value={n(data.total_amount)} bare />,
+        <Money exact key="c" value={n(data.total_cash)} bare />,
+        <Money exact key="u" value={n(data.total_upi)} bare />,
+        <Money exact key="o" value={n(data.total_online)} bare />,
+        <Money exact key="e" value={n(data.total_expenses)} bare />,
+        <Money exact key="r" value={n(data.total_repaid) + n(data.total_written_off)} bare />,
+        <Money exact key="b" value={n(data.total_balance)} bare className={owed(data.total_balance)} />,
       ]
     : undefined
 
@@ -194,7 +194,7 @@ export function DeliveryStatementPage() {
             {tiles.map((t) => (
               <div key={t.label} className="rounded-[12px] border border-line bg-surface px-4 py-3">
                 <div className="text-[11.5px] text-muted">{t.label}</div>
-                <Money
+                <Money exact
                   value={t.value}
                   className={cn('font-display text-[18px] font-extrabold', t.bad ? 'text-bad' : 'text-ink')}
                 />

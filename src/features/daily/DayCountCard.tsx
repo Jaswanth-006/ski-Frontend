@@ -47,6 +47,9 @@ function CountForm({ date }: { date: string }) {
     })
   const isEmpty = cash.trim() === '' && typed.length === 0
 
+  // The note is kept with the cash: without cash it would be dropped.
+  const isNoteLost = note.trim() !== '' && cash.trim() === ''
+
   const submit = async () => {
     setError(null)
     try {
@@ -94,10 +97,11 @@ function CountForm({ date }: { date: string }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Input aria-label="Note" placeholder="Note, if something is not right" maxLength={280} className="h-9 w-full max-w-[360px]" value={note} onChange={(e) => setNote(e.target.value)} />
-        <Button variant="primary" className="h-9" onClick={submit} disabled={save.isPending || isEmpty}>
+        <Button variant="primary" className="h-9" onClick={submit} disabled={save.isPending || isEmpty || isNoteLost}>
           {save.isPending ? 'Saving…' : 'Save the count'}
         </Button>
       </div>
+      {isNoteLost ? <p className="mt-2 text-[12px] text-warn">Count the cash too: the note is saved with it.</p> : null}
       {error ? <div role="alert" className="mt-3 rounded-lg bg-badbg px-3 py-2 text-[12.5px] text-bad">{error}</div> : null}
     </div>
   )

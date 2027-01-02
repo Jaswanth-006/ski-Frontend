@@ -52,7 +52,7 @@ export function AddHolding() {
   return (
     <Card>
       <CardHeader title="Add a vehicle, loan or deposit" hint="Add the name here. Money paid or received for it is entered under Owner & Staff." />
-      <div className="grid grid-cols-1 items-end gap-3 p-[18px] sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 items-end gap-3 p-[18px] sm:grid-cols-2 xl:grid-cols-5">
         <Field label="What is it">
           <Select aria-label="What is it" value={kind} onChange={(e) => setKind(e.target.value as HoldingOut['kind'])}>
             {Object.entries(HOLDING_NAME).map(([key, label]) => <option key={key} value={key}>{label}</option>)}

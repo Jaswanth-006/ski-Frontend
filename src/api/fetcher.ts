@@ -8,6 +8,7 @@
  * Renewal happens once at a time: requests that hit a 401 together share one refresh, and
  * tabs take turns (Web Locks) — the server treats a refresh token used twice as stolen.
  */
+import { noteAnswer } from '@/lib/spentKeys'
 import { useAuthStore } from '@/state/auth'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? ''
@@ -103,7 +104,8 @@ function parseBody(text: string): unknown {
   }
 }
 
-export const customFetch = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+/** The plain answer, renewing the session first when it ran out. */
+export async function fetchSignedIn(url: string, options: RequestInit = {}): Promise<Response> {
   const sent = useAuthStore.getState().accessToken
   let response = await requestWithAuth(url, options, sent)
 
@@ -114,6 +116,12 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
     }
   }
 
+  return response
+}
+
+export const customFetch = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+  const response = await fetchSignedIn(url, options)
   const data = parseBody(await response.text())
+  noteAnswer(new Headers(options.headers).get('Idempotency-Key'), response.status, data)
   return { status: response.status, data, headers: response.headers } as T
 }

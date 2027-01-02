@@ -9,6 +9,7 @@ import type { DaySheetOutClosedAt } from './daySheetOutClosedAt';
 import type { DaySheetRow } from './daySheetRow';
 import type { DaySheetTotals } from './daySheetTotals';
 import type { Denomination } from './denomination';
+import type { DaySheetOutCashierClosing } from './daySheetOutCashierClosing';
 import type { StockSummary } from './stockSummary';
 import type { AgencyExpense } from './agencyExpense';
 import type { DaySheetOutExpectedCash } from './daySheetOutExpectedCash';
@@ -25,7 +26,7 @@ export interface DaySheetOut {
   net: string;
   denomination_totals: Denomination[];
   cashier_opening: string;
-  cashier_closing: string;
+  cashier_closing: DaySheetOutCashierClosing;
   stock: StockSummary;
   agency_expenses?: AgencyExpense[];
   agency_expense_total?: string;

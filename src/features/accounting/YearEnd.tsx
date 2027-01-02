@@ -15,10 +15,17 @@ const day = (iso: string) => iso.split('-').reverse().join('-')
 /** The financial year (its first April) that a date falls in. */
 const yearOf = (iso: string) => Number(iso.slice(0, 4)) - (Number(iso.slice(5, 7)) < APRIL ? 1 : 0)
 
-export function YearEnd({ onOpen }: { onOpen: OpenAccount }) {
+type OpenAccountIn = (code: string, start: string, end: string) => void
+
+export function YearEnd({ onOpen }: { onOpen: OpenAccountIn }) {
   const thisYear = yearOf(todayISO())
   const [year, setYear] = useState(thisYear)
   const q = useAnnualStatementsV1AccountingAnnualStartYearGet(year)
+  // The ledger behind a figure shows the same year as the figure.
+  const openInYear =
+    (data: AnnualOut): OpenAccount =>
+    (code) =>
+      onOpen(code, data.start, data.end)
   return (
     <>
       <Card className="flex flex-wrap items-end justify-between gap-4 p-[18px]">
@@ -36,12 +43,12 @@ export function YearEnd({ onOpen }: { onOpen: OpenAccount }) {
           </Select>
         </div>
         <p className="max-w-[640px] text-[12.5px] text-muted">
-          Your CA still has to add what the app does not know: depreciation, loans, income tax, and GST. Prices here
-          include GST, so sales and profit are before it is taken out. Give this page to your CA as the starting point.
+          GST, loans and depreciation are in here as far as you entered them in the app. Income tax and anything kept
+          outside the app are not. Give this page to your CA as the starting point.
         </p>
       </Card>
       <Loaded isLoading={q.isLoading}>
-        {q.data?.status === 200 ? <YearStatements data={q.data.data} onOpen={onOpen} /> : null}
+        {q.data?.status === 200 ? <YearStatements data={q.data.data} onOpen={openInYear(q.data.data)} /> : null}
       </Loaded>
     </>
   )

@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/date'
+import { detailOf, NO_ANSWER } from '@/lib/apiError'
 import { useSaveKey } from '@/lib/saveKey'
 import { ItemCostNote } from './ItemCostNote'
 import { itemCostProblem } from './itemCost'
@@ -144,8 +145,7 @@ export function PurchasePage() {
   const invalidate = () => queryClient.invalidateQueries()
 
   const errorOf = (data: unknown) => {
-    const detail = (data as { detail?: unknown })?.detail
-    return typeof detail === 'string' ? detail : 'Could not record — check the entries.'
+    return detailOf(data, 'Could not record. Check the entries.')
   }
 
   const paying = num(payAmount) > 0
@@ -358,7 +358,7 @@ function EntryCard({
 
   const record = async () => {
     if (lines.length === 0 || blocked) return
-    const error = await onRecord(lines)
+    const error = await onRecord(lines).catch(() => NO_ANSWER)
     if (error) return setStatus({ ok: false, message: error })
     setLines([])
     setStatus({ ok: true, message: 'Recorded' })

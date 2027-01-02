@@ -12,6 +12,7 @@ import { Money } from '@/components/app/Money'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 import { cn } from '@/lib/cn'
 
 const n = (v: string | number | null | undefined) => Number(v ?? 0)
@@ -31,7 +32,7 @@ export function InvoicesTab({ date }: { date: string }) {
   const [cancelling, setCancelling] = useState<SaleOut | null>(null)
 
   const dash = <span className="text-muted">—</span>
-  const amount = (v: string, show = true) => (show && n(v) ? <Money value={n(v)} bare /> : dash)
+  const amount = (v: string, show = true) => (show && n(v) ? <Money exact value={n(v)} bare /> : dash)
   const isLive = (s: SaleOut) => s.status === 'approved'
 
   const columns: Column<SaleOut>[] = [
@@ -76,7 +77,7 @@ export function InvoicesTab({ date }: { date: string }) {
       numeric: true,
       render: (s) =>
         n(s.balance_total) ? (
-          <Money value={n(s.balance_total)} bare className={isLive(s) ? 'text-bad' : undefined} />
+          <Money exact value={n(s.balance_total)} bare className={isLive(s) ? 'text-bad' : undefined} />
         ) : (
           dash
         ),
@@ -147,11 +148,11 @@ export function InvoicesTab({ date }: { date: string }) {
               totalQty('qty'),
               totalQty('empty_qty'),
               totalQty('damaged_qty'),
-              <Money key="a" value={total('revenue_total')} bare />,
-              <Money key="u" value={total('upi_total')} bare />,
-              <Money key="c" value={total('cash_total')} bare />,
-              <Money key="o" value={total('online_total')} bare />,
-              <Money key="b" value={total('balance_total')} bare />,
+              <Money exact key="a" value={total('revenue_total')} bare />,
+              <Money exact key="u" value={total('upi_total')} bare />,
+              <Money exact key="c" value={total('cash_total')} bare />,
+              <Money exact key="o" value={total('online_total')} bare />,
+              <Money exact key="b" value={total('balance_total')} bare />,
               '',
             ]}
           />
@@ -191,14 +192,14 @@ function CancelSaleModal({
   const confirm = async () => {
     if (!sale) return
     setError(null)
-    const res = await cancel.mutateAsync({ saleId: sale.id, data: { reason: reason.trim() } })
-    if (res.status === 200) {
-      setReason('')
-      await onDone()
-      return
+    try {
+      const res = await cancel.mutateAsync({ saleId: sale.id, data: { reason: reason.trim() } })
+      if (res.status !== 200) return setError(detailOf(res.data, 'Could not cancel the sale.'))
+    } catch {
+      return setError(TRY_AGAIN)
     }
-    const detail = (res.data as { detail?: unknown })?.detail
-    setError(typeof detail === 'string' ? detail : 'Could not cancel the sale.')
+    setReason('')
+    await onDone()
   }
 
   return (
@@ -206,7 +207,7 @@ function CancelSaleModal({
       {sale ? (
         <div className="flex flex-col gap-4">
           <p className="text-[13px] text-muted">
-            {sale.party_name} · <Money value={n(sale.revenue_total)} /> ·{' '}
+            {sale.party_name} · <Money exact value={n(sale.revenue_total)} /> ·{' '}
             {sum(sale, 'qty')} cylinders. Cancelling puts the cylinders back in stock and removes
             its payments and unpaid balance from every sheet. This can't be undone — to correct it
             instead, use Edit.

@@ -166,7 +166,7 @@ function BankAccountsSection() {
     const openingValue = opening.trim() === '' ? 0 : Number(opening)
     if (Number.isNaN(openingValue)) return setError('Enter a valid opening balance.')
     const res = editing
-      ? await patchMutation.mutateAsync({ accountId: editing.id, data: { account_type: accountType, label: label || undefined, opening_balance: openingValue } })
+      ? await patchMutation.mutateAsync({ accountId: editing.id, data: { account_type: accountType, label: label.trim(), opening_balance: openingValue } })
       : await createMutation.mutateAsync({ data: { bank_id: bankId, account_type: accountType, label: label || undefined, opening_balance: openingValue } })
     if (res.status === 200 || res.status === 201) {
       await invalidate()

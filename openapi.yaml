@@ -5739,7 +5739,7 @@ components:
         amount:
           anyOf:
           - type: number
-            exclusiveMinimum: 0.0
+            minimum: 0.01
           - type: string
           title: Amount
         method:
@@ -5750,6 +5750,12 @@ components:
             - upi
           - type: 'null'
           title: Method
+        upi_account_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Upi Account Id
         note:
           anyOf:
           - type: string
@@ -6073,7 +6079,9 @@ components:
           title: Other Out
           default: '0'
         closing:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Closing
         hand_cash_opening:
           type: string
@@ -6085,7 +6093,9 @@ components:
           type: string
           title: Hand Cash Repaid
         hand_cash_closing:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Hand Cash Closing
       type: object
       required:
@@ -6101,6 +6111,10 @@ components:
       - hand_cash_repaid
       - hand_cash_closing
       title: CashierBoxOut
+      description: 'For the office the closing figures stay hidden (None) until that
+        day''s notes are counted,
+
+        so that the count is a real one.'
     ChecklistItem:
       properties:
         key:
@@ -6947,7 +6961,9 @@ components:
           type: string
           title: Cashier Opening
         cashier_closing:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Cashier Closing
         stock:
           $ref: '#/components/schemas/StockSummary'
@@ -8207,7 +8223,7 @@ components:
         amount:
           anyOf:
           - type: number
-            exclusiveMinimum: 0.0
+            minimum: 0.01
           - type: string
           title: Amount
         method:
@@ -10512,7 +10528,7 @@ components:
         amount:
           anyOf:
           - type: number
-            exclusiveMinimum: 0.0
+            minimum: 0.01
           - type: string
           title: Amount
       type: object
@@ -11633,7 +11649,7 @@ components:
         amount:
           anyOf:
           - type: number
-            exclusiveMinimum: 0.0
+            minimum: 0.01
           - type: string
           title: Amount
         method:

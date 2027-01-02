@@ -48,12 +48,17 @@ interface ExpenseRow {
   amount: string
 }
 
+/** ?edit=<sale id> corrects a posted sale: the form is pre-filled and saving replaces it. */
 export function SalesEntryPage() {
+  const [search] = useSearchParams()
+  const editId = search.get('edit') ?? ''
+  // A form of its own per sale: leaving Edit must not leave that sale's figures in a new one.
+  return <SaleForm key={editId || 'new'} editId={editId} />
+}
+
+function SaleForm({ editId }: { editId: string }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [search] = useSearchParams()
-  // ?edit=<sale id> corrects a posted sale: the form is pre-filled and saving replaces it.
-  const editId = search.get('edit') ?? ''
   const isEdit = !!editId
   const [editReason, setEditReason] = useState('')
   const [loadedEditId, setLoadedEditId] = useState('')
@@ -110,6 +115,10 @@ export function SalesEntryPage() {
   const lines: PriceOut[] = lineIds
     .map((id) => priced.find((p) => p.cylinder_type_id === id))
     .filter((p): p is PriceOut => p !== undefined)
+  const unpriced = pricesQuery.isLoading
+    ? []
+    : lineIds.filter((id) => !priced.some((p) => p.cylinder_type_id === id))
+  const labelOf = (id: string) => editSale?.lines.find((l) => l.cylinder_type_id === id)?.label ?? 'A cylinder'
   const activeDrivers: UserOut[] = driversQuery.data?.status === 200 ? driversQuery.data.data : []
   // A sale being edited keeps its delivery boy in the list even if he has been deactivated.
   const drivers: UserOut[] =
@@ -170,6 +179,8 @@ export function SalesEntryPage() {
   const blocker =
     isEdit && editSale?.status === 'cancelled'
       ? 'This sale is already cancelled'
+      : unpriced.length > 0
+      ? `${labelOf(unpriced[0])} has no price on this date. Set its price or take it out.`
       : cylindersSold === 0
       ? 'Add at least one cylinder'
       : isDelivery && !driverId
@@ -182,6 +193,8 @@ export function SalesEntryPage() {
               ? 'Online is more than the quantity'
             : onlineMissing
               ? 'Enter the online cylinders again'
+            : isDelivery && expenseRows.some((r) => num(r.amount) > 0 && !r.itemId)
+              ? 'Pick the item for each expense'
             : !reconciled
               ? 'Payment is more than the sale'
               : isEdit && editReason.trim().length < 3
@@ -204,7 +217,12 @@ export function SalesEntryPage() {
     setLineIds(editSale.lines.map((l) => l.cylinder_type_id))
     setQty(perLine((l) => l.qty))
     setEmpties(
-      Object.fromEntries(editSale.lines.map((l) => [l.cylinder_type_id, String(l.empty_qty)])),
+      // The usual number stays blank, so it follows when the quantity is corrected.
+      Object.fromEntries(
+        editSale.lines
+          .filter((l) => l.empty_qty !== l.qty - l.damaged_qty)
+          .map((l) => [l.cylinder_type_id, String(l.empty_qty)]),
+      ),
     )
     setDamaged(perLine((l) => l.damaged_qty))
     setNotes(
@@ -397,7 +415,7 @@ export function SalesEntryPage() {
           </div>
           {onlineMissing ? (
             <p className="px-[18px] pb-3 text-[12px] text-warn">
-              This sale had <Money value={pendingOnline} /> billed online — enter the online
+              This sale had <Money exact value={pendingOnline} /> billed online — enter the online
               cylinders again on each line.{' '}
               <button
                 type="button"
@@ -524,6 +542,14 @@ export function SalesEntryPage() {
                   </Button>
                 </div>
 
+                {unpriced.map((id) => (
+                  <div key={id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-[12.5px] text-bad">
+                    {labelOf(id)} × {num(qty[id])}: no price on this date
+                    <Button variant="ghost" className="h-8 px-3" onClick={() => removeLine(id)}>
+                      Take it out
+                    </Button>
+                  </div>
+                ))}
                 {lines.length === 0 ? (
                   <p className="text-[12.5px] text-muted py-2 border-t border-line">
                     No cylinders yet. Pick one, enter the quantity and click Add.
@@ -557,9 +583,9 @@ export function SalesEntryPage() {
                           <div className="min-w-0">
                             <div className="text-[13.5px] font-medium text-ink">{p.label}</div>
                             <div className="text-[11.5px] text-muted num">
-                              {p.code} · <Money value={Number(p.unit_price)} />/unit
+                              {p.code} · <Money exact value={Number(p.unit_price)} />/unit
                               {boyExtra > 0 ? (
-                                <span className="text-orange"> + <Money value={boyExtra} /> other</span>
+                                <span className="text-orange"> + <Money exact value={boyExtra} /> other</span>
                               ) : null}
                             </div>
                           </div>
@@ -613,7 +639,7 @@ export function SalesEntryPage() {
                               value={damaged[p.cylinder_type_id] ?? ''}
                               onChange={(e) => setDamaged((s) => ({ ...s, [p.cylinder_type_id]: e.target.value }))}
                             />
-                            <Money value={lineTotal} className="w-[90px] text-right font-display font-semibold text-ink" />
+                            <Money exact value={lineTotal} className="w-[90px] text-right font-display font-semibold text-ink" />
                             <Button
                               variant="ghost"
                               className="h-8 w-8 px-0"
@@ -692,7 +718,7 @@ export function SalesEntryPage() {
                 {expensesTotal > 0 ? (
                   <div className="flex items-center justify-between border-t border-line pt-2 mt-1">
                     <span className="text-[13px] font-medium text-ink">Expenses total</span>
-                    <Money value={expensesTotal} className="font-display font-bold text-ink" />
+                    <Money exact value={expensesTotal} className="font-display font-bold text-ink" />
                   </div>
                 ) : null}
               </div>
@@ -716,12 +742,12 @@ export function SalesEntryPage() {
                   value={notes[n] ?? ''}
                   onChange={(e) => setNotes((s) => ({ ...s, [n]: e.target.value }))}
                 />
-                <Money value={n * num(notes[n])} className="w-[90px] text-right num text-muted" />
+                <Money exact value={n * num(notes[n])} className="w-[90px] text-right num text-muted" />
               </div>
             ))}
             <div className="flex items-center justify-between border-t border-line pt-2 mt-1">
               <span className="text-[13px] font-medium text-ink">Cash total</span>
-              <Money value={cashTotal} className="font-display font-bold text-ink" />
+              <Money exact value={cashTotal} className="font-display font-bold text-ink" />
             </div>
             <div className="flex items-center justify-between gap-3 mt-2">
               <label className="text-[13px] font-medium text-ink">UPI / digital</label>
@@ -749,7 +775,7 @@ export function SalesEntryPage() {
               <span className="text-[13px] font-medium text-ink">
                 Online <span className="text-[11px] text-muted font-normal">→ company</span>
               </span>
-              <Money value={onlineAmount} className="font-display font-bold text-ink" />
+              <Money exact value={onlineAmount} className="font-display font-bold text-ink" />
             </div>
             {onlineAmount > 0 ? (
               <div className="flex items-center justify-between gap-3">
@@ -777,7 +803,7 @@ export function SalesEntryPage() {
                 <span className="text-[13px] font-medium text-ink">
                   Route expenses <span className="text-[11px] text-muted font-normal">→ paid from collection</span>
                 </span>
-                <Money value={expensesTotal} className="font-display font-bold text-ink" />
+                <Money exact value={expensesTotal} className="font-display font-bold text-ink" />
               </div>
             ) : null}
             <div className="flex items-center justify-between gap-3 mt-1">
@@ -787,7 +813,7 @@ export function SalesEntryPage() {
                   → {isDelivery ? 'delivery boy' : 'customer'} owes · auto
                 </span>
               </span>
-              <Money
+              <Money exact
                 value={balance}
                 className={cn('font-display font-bold', balance > 0 ? 'text-bad' : 'text-ink')}
               />
@@ -802,11 +828,11 @@ export function SalesEntryPage() {
           <div className="flex items-center gap-8 flex-wrap">
             <div>
               <div className="text-[11.5px] text-muted">Revenue (sold)</div>
-              <Money value={revenue} className="font-display font-extrabold text-[18px] text-ink" />
+              <Money exact value={revenue} className="font-display font-extrabold text-[18px] text-ink" />
             </div>
             <div>
               <div className="text-[11.5px] text-muted">Accounted (cash+UPI+online+expenses+balance)</div>
-              <Money value={collected} className="font-display font-extrabold text-[18px] text-ink" />
+              <Money exact value={collected} className="font-display font-extrabold text-[18px] text-ink" />
             </div>
             <div>
               <div className="text-[11.5px] text-muted">Status</div>
@@ -818,7 +844,7 @@ export function SalesEntryPage() {
                 </span>
               ) : (
                 <span className="text-bad font-bold text-[13px]">
-                  Off by <Money value={Math.abs(difference)} /> {difference > 0 ? '(over)' : '(short)'}
+                  Off by <Money exact value={Math.abs(difference)} /> {difference > 0 ? '(over)' : '(short)'}
                 </span>
               )}
             </div>

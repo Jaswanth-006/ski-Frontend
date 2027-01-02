@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 
 /** A request result from the generated client: status + body. */
 export interface ApiResult {
@@ -72,6 +72,8 @@ export function EditDialog({
       const res = await onSave(reason.trim())
       if (ok(res)) return close()
       setError(detailOf(res.data, 'Could not save the change.'))
+    } catch {
+      setError(TRY_AGAIN)
     } finally {
       setSaving(false)
     }
@@ -130,6 +132,8 @@ export function DeleteDialog({
       const res = await onDelete(reason.trim())
       if (ok(res)) return close()
       setError(detailOf(res.data, 'Could not delete it.'))
+    } catch {
+      setError(TRY_AGAIN)
     } finally {
       setBusy(false)
     }

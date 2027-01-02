@@ -20,6 +20,8 @@ function meaning(cheque: ChequeOut, step: Step | 'undo'): string {
       ? 'The amount is added to the bank account and taken off what they owe.'
       : 'The amount is taken out of the bank account.'
   }
+  if (step.status === 'bounced' && cheque.status === 'cleared')
+    return 'The money it moved in the bank is taken back, and the amount is owed again. Enter the bank’s bounce charge under Expenses.'
   if (step.status === 'bounced') return 'No money moves, so the amount is still owed. Enter the bank’s bounce charge under Expenses.'
   if (step.status === 'deposited') return 'It is not money yet. Mark it cleared when it shows on the bank statement.'
   return 'The cheque is closed and no money moves.'

@@ -7,7 +7,6 @@ import {
   useGetDaySheetV1DaySheetOnDateGet,
 } from '@/api/generated/day-sheet/day-sheet'
 import type { DaySheetOut, DaySheetRow } from '@/api/generated/model'
-import { useAuthStore } from '@/state/auth'
 import { useAuth } from '@/auth/useAuth'
 import { AppShell } from '@/components/app/AppShell'
 import { DataTable, type Column } from '@/components/app/DataTable'
@@ -18,6 +17,8 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { DayCountCard } from '@/features/daily/DayCountCard'
 import { CashCount, CloseDayDialog } from './CloseDay'
+import { exportSheet } from './exportSheet'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 import { todayISO } from '@/lib/date'
 
 const today = todayISO
@@ -28,6 +29,7 @@ export function DaySheetPage() {
   const date = searchParams.get('date') ?? today()
   const setDate = (next: string) => setSearchParams(next === today() ? {} : { date: next })
   const [downloading, setDownloading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const sheetQuery = useGetDaySheetV1DaySheetOnDateGet(date)
   const [closing, setClosing] = useState(false)
@@ -43,32 +45,24 @@ export function DaySheetPage() {
     queryClient.invalidateQueries()
 
   const reopenDay = async () => {
-    const res = await reopenMutation.mutateAsync({ onDate: date })
-    if (res.status === 200) await invalidate()
+    setError(null)
+    try {
+      const res = await reopenMutation.mutateAsync({ onDate: date })
+      if (res.status !== 200) return setError(detailOf(res.data, 'Could not open the day again.'))
+      await invalidate()
+    } catch {
+      setError(TRY_AGAIN)
+    }
   }
   // Direct .xlsx download — no worker/object storage needed (streams from the API).
   const downloadXlsx = async () => {
     setDownloading(true)
-    try {
-      const base = import.meta.env.VITE_API_BASE_URL ?? ''
-      const token = useAuthStore.getState().accessToken
-      const res = await fetch(`${base}/v1/day-sheet/${date}/export.xlsx`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
-      if (!res.ok) return
-      const url = URL.createObjectURL(await res.blob())
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `day-sheet-${date}.xlsx`
-      a.click()
-      URL.revokeObjectURL(url)
-    } finally {
-      setDownloading(false)
-    }
+    setError(await exportSheet(date))
+    setDownloading(false)
   }
 
   const dash = <span className="text-muted">—</span>
-  const amount = (v: string) => (Number(v) ? <Money value={Number(v)} bare /> : dash)
+  const amount = (v: string) => (Number(v) ? <Money exact value={Number(v)} bare /> : dash)
 
   const columns: Column<DaySheetRow>[] = [
     {
@@ -102,12 +96,17 @@ export function DaySheetPage() {
       key: 'balance',
       header: 'Balance ₹',
       numeric: true,
-      render: (r) => (Number(r.balance) ? <Money value={Number(r.balance)} bare className="text-bad" /> : dash),
+      render: (r) => (Number(r.balance) ? <Money exact value={Number(r.balance)} bare className="text-bad" /> : dash),
     },
   ]
 
   return (
     <AppShell title="Day Sheet" subtitle="The day's consolidated register">
+      {error ? (
+        <div role="alert" className="rounded-lg bg-badbg px-3 py-2 text-[12.5px] text-bad">
+          {error}
+        </div>
+      ) : null}
       <Card className="overflow-hidden">
         <CardHeader
           title="Day sheet"
@@ -157,12 +156,12 @@ export function DaySheetPage() {
                     sheet.totals.cylinders,
                     sheet.totals.empties,
                     sheet.totals.damaged,
-                    <Money key="a" value={Number(sheet.totals.amount)} bare />,
-                    <Money key="u" value={Number(sheet.totals.upi)} bare />,
-                    <Money key="c" value={Number(sheet.totals.cash)} bare />,
-                    <Money key="o" value={Number(sheet.totals.online)} bare />,
-                    <Money key="r" value={Number(sheet.totals.route_expense ?? 0)} bare />,
-                    <Money
+                    <Money exact key="a" value={Number(sheet.totals.amount)} bare />,
+                    <Money exact key="u" value={Number(sheet.totals.upi)} bare />,
+                    <Money exact key="c" value={Number(sheet.totals.cash)} bare />,
+                    <Money exact key="o" value={Number(sheet.totals.online)} bare />,
+                    <Money exact key="r" value={Number(sheet.totals.route_expense ?? 0)} bare />,
+                    <Money exact
                       key="b"
                       value={Number(sheet.totals.balance)}
                       bare
@@ -203,22 +202,22 @@ function AgencyExpenses({ sheet }: { sheet: DaySheetOut }) {
             { key: 'item', header: 'Item', render: (e) => <span className="font-medium text-ink">{e.item_name}</span> },
             { key: 'method', header: 'Paid', render: (e) => (e.method === 'cash' ? 'Cash (box)' : 'Digital / bank') },
             { key: 'note', header: 'Note', render: (e) => <span className="text-muted">{e.note || '—'}</span> },
-            { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money value={Number(e.amount)} bare /> },
+            { key: 'amount', header: 'Amount ₹', numeric: true, render: (e) => <Money exact value={Number(e.amount)} bare /> },
           ]}
           data={sheet.agency_expenses ?? []}
           getRowKey={(e) => e.id}
-          footer={['Total', '', '', <Money key="t" value={agency} bare />]}
+          footer={['Total', '', '', <Money exact key="t" value={agency} bare />]}
         />
       )}
       <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 px-[18px] py-3 border-t border-line text-[12.5px] text-muted num">
         <span>
-          Delivery boys' expenses <Money value={boys} bare className="text-ink font-medium" />
+          Delivery boys' expenses <Money exact value={boys} bare className="text-ink font-medium" />
         </span>
         <span>
-          Agency expenses <Money value={agency} bare className="text-ink font-medium" />
+          Agency expenses <Money exact value={agency} bare className="text-ink font-medium" />
         </span>
         <span>
-          All expenses <Money value={Number(sheet.expenses_total)} bare className="font-display font-bold text-ink" />
+          All expenses <Money exact value={Number(sheet.expenses_total)} bare className="font-display font-bold text-ink" />
         </span>
       </div>
     </Card>

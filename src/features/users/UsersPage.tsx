@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/auth/useAuth'
-import { detailOf } from '@/lib/apiError'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 import { cn } from '@/lib/cn'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -63,8 +63,12 @@ export function UsersPage() {
 
   const toggleActive = async (user: UserOut) => {
     setError(null)
-    const res = await patchMutation.mutateAsync({ userId: user.id, data: { is_active: !user.is_active } })
-    if (res.status !== 200) setError(detailOf(res.data, 'Could not change this user.'))
+    try {
+      const res = await patchMutation.mutateAsync({ userId: user.id, data: { is_active: !user.is_active } })
+      if (res.status !== 200) setError(detailOf(res.data, 'Could not change this user.'))
+    } catch {
+      return setError(TRY_AGAIN)
+    }
     await invalidate()
   }
 

@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { detailOf, TRY_AGAIN } from '@/lib/apiError'
 
 const ALL_PARAMS = { active: 'all' as const }
 
@@ -212,17 +213,29 @@ function EditItemForm({ target, onDone }: { target: ExpenseItemOut; onDone: () =
     defaultValues: { name: target.name, category: target.category ?? undefined },
   })
 
+  const [formError, setFormError] = useState<string | null>(null)
   const submit = async (values: ItemFormValues) => {
-    await patchMutation.mutateAsync({
-      itemId: target.id,
-      data: { name: values.name, category: values.category || undefined },
-    })
+    setFormError(null)
+    try {
+      const res = await patchMutation.mutateAsync({
+        itemId: target.id,
+        data: { name: values.name, category: values.category ?? '' }, // '' clears it
+      })
+      if (res.status !== 200) return setFormError(detailOf(res.data, 'Could not save this item.'))
+    } catch {
+      return setFormError(TRY_AGAIN)
+    }
     onDone()
   }
 
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
       <ItemFields register={register} errors={errors} />
+      {formError ? (
+        <div className="text-[12.5px] text-bad bg-badbg rounded-lg px-3 py-2" role="alert">
+          {formError}
+        </div>
+      ) : null}
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? 'Saving…' : 'Save'}
       </Button>

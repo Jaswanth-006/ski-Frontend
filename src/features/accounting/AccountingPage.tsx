@@ -95,7 +95,7 @@ export function AccountingPage() {
       {tab.key === 'trading' ? <TradingTab start={start} end={end} /> : null}
       {tab.key === 'profit' ? <ProfitTab start={start} end={end} onOpen={openAccount} /> : null}
       {tab.key === 'balance' ? <BalanceTab asOf={end} onOpen={openAccount} /> : null}
-      {tab.key === 'annual' ? <YearEnd onOpen={openAccount} /> : null}
+      {tab.key === 'annual' ? <YearEnd onOpen={(code, from, to) => update({ tab: 'ledger', account: code, party: null, start: from, end: to })} /> : null}
       {tab.key === 'trial' ? <TrialTab asOf={end} onOpen={openAccount} /> : null}
       {tab.key === 'ledger' ? (
         <AccountLedger code={account ?? DEFAULT_ACCOUNT} party={party} start={start} end={end} onOpen={openAccount} />
