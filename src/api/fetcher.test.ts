@@ -16,9 +16,15 @@ describe('customFetch token renewal', () => {
         if (url.endsWith('/v1/auth/refresh')) {
           refreshes += 1
           await new Promise((r) => setTimeout(r, 10))
-          return new Response(JSON.stringify({ access_token: 'new-access', refresh_token: 'refresh-2' }), {
-            status: 200,
-          })
+          return new Response(
+            JSON.stringify({
+              access_token: 'new-access',
+              refresh_token: 'refresh-2',
+            }),
+            {
+              status: 200,
+            },
+          )
         }
         const auth = new Headers(init?.headers).get('Authorization')
         return auth === 'Bearer new-access'
@@ -35,6 +41,20 @@ describe('customFetch token renewal', () => {
     expect(results.map((r) => r.status)).toEqual([200, 200, 200])
     expect(refreshes).toBe(1)
     expect(useAuthStore.getState().refreshToken).toBe('refresh-2')
+  })
+
+  it('keeps you signed in when the server is down during a renewal', async () => {
+    useAuthStore.getState().setTokens('old-access', 'refresh-1')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/v1/auth/refresh')
+          ? new Response('<html>starting</html>', { status: 503 })
+          : new Response('{"detail":"expired"}', { status: 401 }),
+      ),
+    )
+    await expect(customFetch('/v1/a')).rejects.toThrow('not available')
+    expect(useAuthStore.getState().refreshToken).toBe('refresh-1')
   })
 
   it('keeps the session in storage so a reload stays signed in', () => {

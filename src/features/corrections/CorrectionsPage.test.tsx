@@ -13,13 +13,14 @@ vi.mock('@/components/app/AppShell', () => ({
   ),
 }))
 
-const expense = (id: string, amount: string, note: string | null) => ({
+const expense = (id: string, amount: string, note: string | null, bank: string | null = null) => ({
   id,
   business_date: '2026-11-13',
   item_id: 'fuel',
   item_name: 'Fuel',
   amount,
-  method: 'cash',
+  method: bank ? 'digital' : 'cash',
+  bank_account_id: bank,
   note,
   delivery_id: null,
   delivery_name: null,
@@ -29,10 +30,12 @@ const expense = (id: string, amount: string, note: string | null) => ({
 describe('CorrectionsPage · expenses', () => {
   let calls: { url: string; method: string; body: unknown }[]
   let editStatus: number
+  let expenses: unknown[] | null
 
   beforeEach(() => {
     calls = []
     editStatus = 204
+    expenses = null
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
@@ -45,12 +48,16 @@ describe('CorrectionsPage · expenses', () => {
                 status: editStatus,
               })
         }
+        if (url.includes('/v1/bank-accounts')) {
+          const account = (id: string, bank_name: string) => ({ id, bank_name, account_type: 'current', is_active: true })
+          return new Response(JSON.stringify([account('acc0', 'HDFC'), account('acc1', 'SBI')]), { status: 200 })
+        }
         if (url.includes('/v1/expense-items')) {
           return new Response(JSON.stringify([{ id: 'fuel', name: 'Fuel', is_active: true }]), { status: 200 })
         }
         if (url.includes('/v1/expenses')) {
           return new Response(
-            JSON.stringify([expense('e1', '300', null), expense('e2', '1000', 'route · invoice 1045')]),
+            JSON.stringify(expenses ?? [expense('e1', '300', null), expense('e2', '1000', 'route · invoice 1045')]),
             { status: 200 },
           )
         }
@@ -70,6 +77,18 @@ describe('CorrectionsPage · expenses', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
+
+  it('keeps the bank account when a bank-paid expense is edited', async () => {
+    expenses = [expense('e3', '600', 'by bank', 'acc1')]
+    renderPage()
+    const row = (await screen.findByText('by bank')).closest('tr')!
+    fireEvent.click(within(row).getByRole('button', { name: /edit/i }))
+    expect(await screen.findByRole('option', { name: 'SBI · current' })).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('e.g. wrong amount typed'), { target: { value: 'typo' } })
+    fireEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')).toBeTruthy())
+    expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ method: 'digital', bank_account_id: 'acc1' })
+  })
 
   it('edits an expense with a reason; a sale route expense points to its invoice', async () => {
     renderPage()

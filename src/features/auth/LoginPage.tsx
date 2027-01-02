@@ -120,7 +120,7 @@ export function LoginPage() {
         </Button>
       </form>
       <p className="mt-5 border-t border-line pt-4 text-center text-[12px] text-muted">
-        Forgot your password? Ask the office admin to reset it.
+        Forgot your password? Ask the owner to set a new one under Users.
       </p>
     </div>
   )

@@ -8,7 +8,15 @@ export interface AuthInfo {
   role: string | null
   isAuthenticated: boolean
   isLoading: boolean
+  /** Signed in here, but the server can't be reached to confirm it. */
+  isServerDown: boolean
   logout: () => void
+}
+
+const RETRY_MS = 5000
+
+function isDown(me: { status: string; data?: { status: number } }): boolean {
+  return me.status === 'error' || (me.data?.status ?? 0) >= 500
 }
 
 /**
@@ -19,7 +27,13 @@ export interface AuthInfo {
 export function useAuth(): AuthInfo {
   const accessToken = useAuthStore((s) => s.accessToken)
 
-  const me = useMeV1MeGet({ query: { enabled: !!accessToken, retry: false } })
+  const me = useMeV1MeGet({
+    query: {
+      enabled: !!accessToken,
+      retry: false,
+      refetchInterval: (q) => (isDown(q.state) ? RETRY_MS : false),
+    },
+  })
   const envelope = me.data
   const user = envelope && envelope.status === 200 ? envelope.data : null
 
@@ -28,6 +42,7 @@ export function useAuth(): AuthInfo {
     role: user?.role ?? null,
     isAuthenticated: !!user,
     isLoading: !!accessToken && me.isLoading,
+    isServerDown: !!accessToken && isDown({ status: me.status, data: envelope }),
     logout: () => void signOut(),
   }
 }
